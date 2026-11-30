@@ -365,6 +365,7 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .sessinfo{font-weight:700}
 .sessinfo b{color:var(--gold)}
 .sessinfo small{display:block;color:var(--muted);font-weight:600;font-size:.85rem}
+#clanSeg{grid-template-columns:1fr 1fr 1fr}
 .clanseg button[aria-pressed="true"]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold)}
 .clans{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;background:var(--felt-2);border:1px solid var(--line);border-radius:16px;padding:5px}
 .clans button{border:0;background:transparent;border-radius:12px;padding:9px 6px;font-weight:800;color:var(--muted)}
@@ -388,7 +389,7 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
     <div class="block" id="sessBlock">
       <span class="lbl">السهرة</span>
       <div class="sessinfo" id="sessInfo"></div>
-      <div class="seg clanseg" id="clanSeg"><button data-c="sharika" aria-pressed="false">شركة</button><button data-c="anshakhde" aria-pressed="false">انشخدة</button></div>
+      <div class="seg clanseg" id="clanSeg"><button data-c="sharika" aria-pressed="false">شركة</button><button data-c="anshakhde" aria-pressed="false">انشخدة</button><button data-c="general" aria-pressed="false">عامة</button></div>
       <button class="ghost" id="endSession" hidden>خلّص السهرة</button>
     </div>
     <div class="block">
@@ -670,8 +671,8 @@ function totals(rounds){
 }
 const snapshot=()=>({start:S.start,end:S.end,players:S.players.slice(),firstDealer:S.firstDealer,rounds:S.rounds,session:S.gameSession||null,clan:S.gameClan||null,current:true});
 // ---- sessions (سهرات) and clans ----
-const CLANS={sharika:'شركة',anshakhde:'انشخدة'};
-const clanName=c=>CLANS[c]||'بلا كلان';
+const CLANS={sharika:'شركة',anshakhde:'انشخدة',general:'عامة'};
+const clanName=c=>CLANS[c]||'عامة';
 let setupClan=null;
 function sessionList(){const L=(S.sessions||[]).slice();if(S.session)L.push(Object.assign({active:true},S.session));return L;}
 function endSession(){if(!S.session)return;S.sessions=(S.sessions||[]).concat([Object.assign({},S.session,{end:Date.now()})]);S.session=null;persist();buildSetup();render();toast('خلصت السهرة ✓');}
@@ -922,12 +923,12 @@ function fillKnownNames(){
   const L=allPlayers().filter((p,i,a)=>a.findIndex(q=>q.id===p.id)===i).sort((a,b)=>b.games-a.games);$('knownNames').innerHTML=L.map(p=>`<option value="${esc(p.name)}"></option>`).join('');}
 function renderDays(all){
   // clan chips
-  const cc={};all.forEach(x=>{const c=x.g.clan||'none';cc[c]=(cc[c]||0)+1;});
-  if(statsClan!=='all'&&!cc[statsClan]&&statsClan!=='sharika'&&statsClan!=='anshakhde')statsClan='all';
+  const cc={};all.forEach(x=>{const c=x.g.clan||'general';cc[c]=(cc[c]||0)+1;});
+  if(!(statsClan in CLANS))statsClan='all';
   const cbtn=(k,l)=>`<button data-clan="${k}" aria-pressed="${statsClan===k}">${l}</button>`;
-  $('clanFilter').innerHTML=cbtn('all','الكل')+cbtn('sharika','شركة')+cbtn('anshakhde','انشخدة')+(cc.none?cbtn('none','بلا كلان'):'');
+  $('clanFilter').innerHTML=cbtn('all','الكل')+cbtn('sharika','شركة')+cbtn('anshakhde','انشخدة')+cbtn('general','عامة');
   // session folders (for the chosen clan)
-  const inClan=all.filter(x=>statsClan==='all'||(x.g.clan||'none')===statsClan);
+  const inClan=all.filter(x=>statsClan==='all'||(x.g.clan||'general')===statsClan);
   const counts={};inClan.forEach(x=>{const k=x.g.session?String(x.g.session):'none';counts[k]=(counts[k]||0)+1;});
   const sess=sessionList().filter(x=>counts[String(x.id)]).sort((a,b)=>b.start-a.start);
   if(statsDay!=='all'&&!counts[statsDay])statsDay='all';
@@ -939,7 +940,7 @@ function renderStats(){
   try{fillKnownNames();}catch(e){}
   const all=allGames().map((g,i)=>({g,key:g.current?'cur':'h'+i}));
   renderDays(all);
-  const entries=all.filter(x=>(statsClan==='all'||(x.g.clan||'none')===statsClan)&&(statsDay==='all'||(x.g.session?String(x.g.session):'none')===statsDay));
+  const entries=all.filter(x=>(statsClan==='all'||(x.g.clan||'general')===statsClan)&&(statsDay==='all'||(x.g.session?String(x.g.session):'none')===statsDay));
   $('tabTeams').setAttribute('aria-pressed',statsTab==='teams');$('tabPlayers').setAttribute('aria-pressed',statsTab==='players');
   $('teamStats').hidden=statsTab!=='teams';$('playerStats').hidden=statsTab!=='players';
   renderPlayers(entries);
