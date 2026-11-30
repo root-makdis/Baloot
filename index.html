@@ -362,6 +362,10 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .netbox #netLogin[hidden]{display:none}
 .netbox input{background:rgba(0,0,0,.25);border:2px solid var(--gold);border-radius:12px;padding:8px 10px;font-weight:800;font-size:1.1rem;color:var(--fg);min-width:0}
 .netbox #netGo{border:0;border-radius:12px;padding:8px 18px;font-weight:900;background:var(--gold);color:var(--gold-ink)}
+.testtoggle{display:flex;flex-direction:column;align-items:center;gap:2px;border:2px dashed var(--line);background:transparent;border-radius:14px;padding:8px;font-weight:800;color:var(--muted)}
+.testtoggle small{font-weight:600;font-size:.8rem}
+.testtoggle[aria-pressed="true"]{border-color:var(--skip);color:var(--skip);background:color-mix(in srgb,var(--skip) 12%,transparent)}
+.testbadge{border:1.5px dashed var(--skip);color:var(--skip);background:color-mix(in srgb,var(--felt-2) 85%,transparent);border-radius:999px;padding:2px 12px;font-weight:800;font-size:.9rem}
 .sessinfo{font-weight:700}
 .sessinfo b{color:var(--gold)}
 .sessinfo small{display:block;color:var(--muted);font-weight:600;font-size:.85rem}
@@ -391,6 +395,7 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
       <div class="sessinfo" id="sessInfo"></div>
       <div class="seg clanseg" id="clanSeg"><button data-c="sharika" aria-pressed="false">شركة</button><button data-c="anshakhde" aria-pressed="false">انشخدة</button><button data-c="general" aria-pressed="false">عامة</button></div>
       <button class="ghost" id="endSession" hidden>خلّص السهرة</button>
+      <button class="testtoggle" id="testToggle" aria-pressed="false">🧪 لعبة تجربة<small>ما بتنحسب بالإحصائيات</small></button>
     </div>
     <div class="block">
       <span class="lbl">اللاعبين</span>
@@ -416,6 +421,7 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
     <h1>بلوط حي السريان</h1>
     <div class="top-row">
       <span class="goal">اللعب لـ <span class="num">106</span></span>
+      <span class="testbadge" id="testBadge" hidden>🧪 تجربة · ما بتنحسب</span>
       <button class="netchip" id="netChip" hidden></button>
       <button class="statsbtn openStats"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="2" y="10" width="4" height="8" rx="1" fill="currentColor"/><rect x="8" y="5" width="4" height="13" rx="1" fill="currentColor"/><rect x="14" y="2" width="4" height="16" rx="1" fill="currentColor"/></svg>الإحصائيات</button>
       <button class="gearbtn openSettings" aria-label="الإعدادات"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4L10.7 6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.3 2.5h4l.3-2.5a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
@@ -672,6 +678,7 @@ function totals(rounds){
 const snapshot=()=>({start:S.start,end:S.end,players:S.players.slice(),firstDealer:S.firstDealer,rounds:S.rounds,session:S.gameSession||null,clan:S.gameClan||null,current:true});
 // ---- sessions (سهرات) and clans ----
 const CLANS={sharika:'شركة',anshakhde:'انشخدة',general:'عامة'};
+let setupTest=false;
 const clanName=c=>CLANS[c]||'عامة';
 let setupClan=null;
 function sessionList(){const L=(S.sessions||[]).slice();if(S.session)L.push(Object.assign({active:true},S.session));return L;}
@@ -679,6 +686,7 @@ function endSession(){if(!S.session)return;S.sessions=(S.sessions||[]).concat([O
 function fmtTime(t){try{return new Intl.DateTimeFormat('ar-u-nu-latn',{hour:'numeric',minute:'2-digit'}).format(new Date(t));}catch(e){return '';}}
 function sessLabel(x){let d='';try{d=new Intl.DateTimeFormat('ar-u-nu-latn',{weekday:'long',day:'numeric',month:'long'}).format(new Date(x.start));}catch(e){}return `${clanName(x.clan)} · ${d}${x.active?' (هلق)':''}`;}
 function drawSession(){
+  try{$('testToggle').setAttribute('aria-pressed',setupTest);}catch(e){}
   const on=!!S.session;
   $('clanSeg').hidden=on;$('endSession').hidden=!on;
   if(on)$('sessInfo').innerHTML=`سهرة <b>${esc(clanName(S.session.clan))}</b> شغّالة<small>من ${esc(fmtTime(S.session.start))} · كل الألعاب لهون بتنحسب لهالسهرة</small>`;
@@ -686,7 +694,8 @@ function drawSession(){
     $('clanSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===setupClan));}
 }
 const curCounts=()=>S.rounds.length&&S.hiddenStart!==S.start;
-const allGames=()=>S.history.concat(curCounts()?[snapshot()]:[]);
+// test games (clan 'test') never count in the statistics
+const allGames=()=>S.history.concat(curCounts()?[snapshot()]:[]).filter(g=>g.clan!=='test');
 const gameDur=g=>{const last=g.rounds.length?(g.rounds[g.rounds.length-1].t||g.start):g.start;return Math.max(0,(g.end||last)-g.start);};
 const fmtDur=ms=>{const m=Math.round(ms/60000);if(m<60)return `${m} دقيقة`;const h=Math.floor(m/60);return `${h} س ${m%60} د`;};
 const fmtDate=t=>{try{return new Intl.DateTimeFormat('ar-u-nu-latn',{day:'numeric',month:'long',hour:'numeric',minute:'2-digit'}).format(new Date(t));}catch(e){return new Date(t).toLocaleString();}};
@@ -787,6 +796,7 @@ function render(){
   $('entry').hidden=done;$('dealerBox').hidden=done;
   $('roundNo').textContent='الجولة '+(S.rounds.length+1);
   // players + dealer
+  try{$('testBadge').hidden=S.gameClan!=='test';}catch(e){}
   $('plA').textContent=`${pName(0)} و ${pName(2)}`;$('plB').textContent=`${pName(1)} و ${pName(3)}`;
   const d=dealerIdx();
   $('dealerName').textContent=pName(d);$('dealerSeat').textContent=`(${SEATS[d]})`;
@@ -1368,15 +1378,16 @@ function drawFirst(){
 $('firstDealer').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setupDealer=+b.dataset.i;drawFirst();});
 $('startGame').onclick=()=>{
   if(staleCheck())return;
-  if(!S.session){if(!setupClan){toast('اختار الكلان أول شي: شركة أو انشخدة');$('sessBlock').scrollIntoView({behavior:'smooth',block:'center'});return;}
+  if(!S.session&&!setupTest){if(!setupClan){toast('اختار الكلان أول شي: شركة أو انشخدة');$('sessBlock').scrollIntoView({behavior:'smooth',block:'center'});return;}
     S.session={id:Date.now(),clan:setupClan,start:Date.now()};S.lastClan=setupClan;}
   if(curCounts()){const g=snapshot();delete g.current;S.history.push(g);NET.pendingGame=g;outboxAdd(g);}
   S.players=[0,1,2,3].map(i=>$('p'+i).value.trim().replace(/\s+/g,' '));
-  S.firstDealer=setupDealer;S.rounds=[];S.started=true;S.start=Date.now();S.end=null;S.gameSession=S.session.id;S.gameClan=S.session.clan;view='game';persist();
+  S.firstDealer=setupDealer;S.rounds=[];S.started=true;S.start=Date.now();S.end=null;S.gameSession=S.session?S.session.id:null;S.gameClan=setupTest?'test':S.session.clan;setupTest=false;view='game';persist();
   cur={buyer:'A',ab:90,kaboot:false,kabTeam:'A',proj:emptyProj()};resetAb();
   render();window.scrollTo({top:0});
 };
 $('cancelSetup').onclick=()=>{S.started=true;render();};
+$('testToggle').onclick=()=>{setupTest=!setupTest;drawSession();};
 $('clanSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setupClan=b.dataset.c;drawSession();});
 $('endSession').onclick=()=>{if(staleCheck())return;endSession();};
 $('endSession2').onclick=()=>{if(staleCheck())return;endSession();};
