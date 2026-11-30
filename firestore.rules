@@ -13,16 +13,25 @@ service cloud.firestore {
           || existsAfter(/databases/$(database)/documents/games/$(string(start)));
     }
 
-    // zonder code: alleen een ronde toevoegen aan het huidige spel
+    // sessies (سهرات): alleen toevoegen, nooit oude aanpassen
+    function sessionsOk() {
+      return newS().get('sessions', []).size() >= oldS().get('sessions', []).size()
+          && newS().get('sessions', [])[0:oldS().get('sessions', []).size()] == oldS().get('sessions', []);
+    }
+
+    // zonder code: alleen een ronde toevoegen aan het huidige spel (of de sessie beëindigen)
     function addRound() {
-      return changed().hasOnly(['rounds', 'end', 'started'])
+      return changed().hasOnly(['rounds', 'end', 'started', 'session', 'sessions'])
+          && sessionsOk()
           && newS().rounds.size() >= oldS().rounds.size()
           && newS().rounds[0:oldS().rounds.size()] == oldS().rounds;
     }
 
     // zonder code: een nieuw spel beginnen (het oude spel moet bewaard zijn)
     function newGame() {
-      return changed().hasOnly(['rounds', 'end', 'started', 'start', 'players', 'firstDealer'])
+      return changed().hasOnly(['rounds', 'end', 'started', 'start', 'players', 'firstDealer',
+                                 'session', 'sessions', 'lastClan', 'gameSession', 'gameClan'])
+          && sessionsOk()
           && newS().start > oldS().start
           && newS().rounds.size() == 0
           && (oldS().rounds.size() == 0

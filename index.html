@@ -362,6 +362,15 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .netbox #netLogin[hidden]{display:none}
 .netbox input{background:rgba(0,0,0,.25);border:2px solid var(--gold);border-radius:12px;padding:8px 10px;font-weight:800;font-size:1.1rem;color:var(--fg);min-width:0}
 .netbox #netGo{border:0;border-radius:12px;padding:8px 18px;font-weight:900;background:var(--gold);color:var(--gold-ink)}
+.sessinfo{font-weight:700}
+.sessinfo b{color:var(--gold)}
+.sessinfo small{display:block;color:var(--muted);font-weight:600;font-size:.85rem}
+.clanseg button[aria-pressed="true"]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold)}
+.clans{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;background:var(--felt-2);border:1px solid var(--line);border-radius:16px;padding:5px}
+.clans button{border:0;background:transparent;border-radius:12px;padding:9px 6px;font-weight:800;color:var(--muted)}
+.clans button[aria-pressed="true"]{background:var(--gold);color:var(--gold-ink)}
+.endsess2{border:1.5px solid var(--gold-ink);background:transparent;color:var(--gold-ink);border-radius:12px;padding:8px;font-weight:800}
+.gclan{display:inline-block;border-radius:6px;padding:0 6px;margin-inline-start:6px;font-size:.78rem;font-weight:800;background:color-mix(in srgb,var(--gold) 18%,transparent);color:var(--gold)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-width:380px){.score{font-size:3rem}.ab .pm{width:44px;height:44px}}
 </style>
@@ -375,6 +384,12 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
       <button class="pill go" id="startGame">ابدأ</button>
       <h2>لعبة جديدة</h2>
       <button class="pill" id="cancelSetup">إلغاء</button>
+    </div>
+    <div class="block" id="sessBlock">
+      <span class="lbl">السهرة</span>
+      <div class="sessinfo" id="sessInfo"></div>
+      <div class="seg clanseg" id="clanSeg"><button data-c="sharika" aria-pressed="false">شركة</button><button data-c="anshakhde" aria-pressed="false">انشخدة</button></div>
+      <button class="ghost" id="endSession" hidden>خلّص السهرة</button>
     </div>
     <div class="block">
       <span class="lbl">اللاعبين</span>
@@ -429,6 +444,7 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
       <button class="openStats">شوف الإحصائيات</button>
       <button id="newGame2">لعبة جديدة</button>
     </div>
+    <button class="endsess2" id="endSession2" hidden>خلّص السهرة</button>
   </section>
 
   <section class="dealer" id="dealerBox" aria-label="الموزع">
@@ -536,7 +552,8 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
       <h2>الإحصائيات</h2>
       <span style="width:60px"></span>
     </div>
-    <div class="days" id="dayFolders" role="group" aria-label="الأيام"></div>
+    <div class="clans" id="clanFilter" role="group" aria-label="الكلان"></div>
+    <div class="days" id="dayFolders" role="group" aria-label="السهرات"></div>
     <div class="stabs" role="group">
       <button id="tabTeams" aria-pressed="true">الفرق</button>
       <button id="tabPlayers" aria-pressed="false">اللاعبين</button>
@@ -651,7 +668,22 @@ function totals(rounds){
     if(reached&&o.A!==o.B)o.done=true;});
   return o;
 }
-const snapshot=()=>({start:S.start,end:S.end,players:S.players.slice(),firstDealer:S.firstDealer,rounds:S.rounds,current:true});
+const snapshot=()=>({start:S.start,end:S.end,players:S.players.slice(),firstDealer:S.firstDealer,rounds:S.rounds,session:S.gameSession||null,clan:S.gameClan||null,current:true});
+// ---- sessions (سهرات) and clans ----
+const CLANS={sharika:'شركة',anshakhde:'انشخدة'};
+const clanName=c=>CLANS[c]||'بلا كلان';
+let setupClan=null;
+function sessionList(){const L=(S.sessions||[]).slice();if(S.session)L.push(Object.assign({active:true},S.session));return L;}
+function endSession(){if(!S.session)return;S.sessions=(S.sessions||[]).concat([Object.assign({},S.session,{end:Date.now()})]);S.session=null;persist();buildSetup();render();toast('خلصت السهرة ✓');}
+function fmtTime(t){try{return new Intl.DateTimeFormat('ar-u-nu-latn',{hour:'numeric',minute:'2-digit'}).format(new Date(t));}catch(e){return '';}}
+function sessLabel(x){let d='';try{d=new Intl.DateTimeFormat('ar-u-nu-latn',{weekday:'long',day:'numeric',month:'long'}).format(new Date(x.start));}catch(e){}return `${clanName(x.clan)} · ${d}${x.active?' (هلق)':''}`;}
+function drawSession(){
+  const on=!!S.session;
+  $('clanSeg').hidden=on;$('endSession').hidden=!on;
+  if(on)$('sessInfo').innerHTML=`سهرة <b>${esc(clanName(S.session.clan))}</b> شغّالة<small>من ${esc(fmtTime(S.session.start))} · كل الألعاب لهون بتنحسب لهالسهرة</small>`;
+  else{if(!setupClan)setupClan=S.lastClan||null;$('sessInfo').innerHTML=`ما في سهرة شغّالة. اختار الكلان لتبلّش سهرة جديدة:`;
+    $('clanSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===setupClan));}
+}
 const curCounts=()=>S.rounds.length&&S.hiddenStart!==S.start;
 const allGames=()=>S.history.concat(curCounts()?[snapshot()]:[]);
 const gameDur=g=>{const last=g.rounds.length?(g.rounds[g.rounds.length-1].t||g.start):g.start;return Math.max(0,(g.end||last)-g.start);};
@@ -749,7 +781,7 @@ function render(){
   if(tie){$('extraTitle').textContent='تعادل فوق الـ 106!';$('extraText').textContent='اللعبة ما خلصت. كمّلوا لحتى فريق يصير قدّام.';}
   else{$('extraTitle').textContent='كبوت فوق الـ 106!';$('extraText').textContent='اللعبة ما خلصت. في لفة إضافية، وبعدها الفريق يلي معو نقاط أكتر بيربح.';}
   if(done&&$('winner').hidden)winAt=Date.now();
-  $('winner').hidden=!done;
+  $('winner').hidden=!done;try{$('endSession2').hidden=!S.session;}catch(e){}
   if(done)$('winnerText').textContent=`🏆 ربحوا ${nm(tA>tB?'A':'B')}: ${fmt(Math.max(tA,tB))} مقابل ${fmt(Math.min(tA,tB))} · ${fmtDur(gameDur(snapshot()))}`;
   $('entry').hidden=done;$('dealerBox').hidden=done;
   $('roundNo').textContent='الجولة '+(S.rounds.length+1);
@@ -764,7 +796,7 @@ function render(){
   buildProjs();preview();
 }
 // ---- stats: day folders, team view, player view ----
-let statsDay='all', statsTab='teams', statsPlayer=null;
+let statsDay='all', statsClan='all', statsTab='teams', statsPlayer=null;
 const pad2=n=>String(n).padStart(2,'0');
 const dayKey=t=>{const d=new Date(t);return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;};
 function dayLabel(k){const now=new Date(),y=new Date(now);y.setDate(now.getDate()-1);
@@ -889,17 +921,25 @@ function renderAliases(){
 function fillKnownNames(){
   const L=allPlayers().filter((p,i,a)=>a.findIndex(q=>q.id===p.id)===i).sort((a,b)=>b.games-a.games);$('knownNames').innerHTML=L.map(p=>`<option value="${esc(p.name)}"></option>`).join('');}
 function renderDays(all){
-  const counts={};all.forEach(x=>{const k=dayKey(x.g.start);counts[k]=(counts[k]||0)+1;});
-  const keys=Object.keys(counts).sort().reverse();
+  // clan chips
+  const cc={};all.forEach(x=>{const c=x.g.clan||'none';cc[c]=(cc[c]||0)+1;});
+  if(statsClan!=='all'&&!cc[statsClan]&&statsClan!=='sharika'&&statsClan!=='anshakhde')statsClan='all';
+  const cbtn=(k,l)=>`<button data-clan="${k}" aria-pressed="${statsClan===k}">${l}</button>`;
+  $('clanFilter').innerHTML=cbtn('all','الكل')+cbtn('sharika','شركة')+cbtn('anshakhde','انشخدة')+(cc.none?cbtn('none','بلا كلان'):'');
+  // session folders (for the chosen clan)
+  const inClan=all.filter(x=>statsClan==='all'||(x.g.clan||'none')===statsClan);
+  const counts={};inClan.forEach(x=>{const k=x.g.session?String(x.g.session):'none';counts[k]=(counts[k]||0)+1;});
+  const sess=sessionList().filter(x=>counts[String(x.id)]).sort((a,b)=>b.start-a.start);
   if(statsDay!=='all'&&!counts[statsDay])statsDay='all';
-  const chip=(k,label,n)=>`<button class="day${statsDay===k?' on':''}" data-day="${k}"><svg viewBox="0 0 20 16" width="16" height="13" aria-hidden="true"><path fill="currentColor" d="M1 3a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z"/></svg><span>${label}</span><em>${n}</em></button>`;
-  $('dayFolders').innerHTML=chip('all','كل الأيام',all.length)+keys.map(k=>chip(k,dayLabel(k),counts[k])).join('');
+  const icon='<svg viewBox="0 0 20 16" width="16" height="13" aria-hidden="true"><path fill="currentColor" d="M1 3a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z"/></svg>';
+  const chip=(k,label,n)=>`<button class="day${statsDay===k?' on':''}" data-day="${esc(k)}">${icon}<span>${esc(label)}</span><em>${n}</em></button>`;
+  $('dayFolders').innerHTML=chip('all','كل السهرات',inClan.length)+sess.map(x=>chip(String(x.id),sessLabel(x),counts[String(x.id)])).join('')+(counts.none?chip('none','بلا سهرة',counts.none):'');
 }
 function renderStats(){
   try{fillKnownNames();}catch(e){}
   const all=allGames().map((g,i)=>({g,key:g.current?'cur':'h'+i}));
   renderDays(all);
-  const entries=all.filter(x=>statsDay==='all'||dayKey(x.g.start)===statsDay);
+  const entries=all.filter(x=>(statsClan==='all'||(x.g.clan||'none')===statsClan)&&(statsDay==='all'||(x.g.session?String(x.g.session):'none')===statsDay));
   $('tabTeams').setAttribute('aria-pressed',statsTab==='teams');$('tabPlayers').setAttribute('aria-pressed',statsTab==='players');
   $('teamStats').hidden=statsTab!=='teams';$('playerStats').hidden=statsTab!=='players';
   renderPlayers(entries);
@@ -937,9 +977,10 @@ function renderStats(){
   $('glist').innerHTML=list.length?list.map(({g,key})=>{
     const t=totals(g.rounds);
     const tag=!t.done?(g.current?'<span class="gtag open">عم تنلعب</span>':'<span class="gtag open">ما خلصت</span>'):t.A>t.B?'<span class="gtag win">ربحنا</span>':'<span class="gtag loss">خسرنا</span>';
+    const ctag=g.clan?`<span class="gclan">${esc(clanName(g.clan))}</span>`:'';
     const names=(g.players&&g.players.some(Boolean)?` · ${esc(g.players.map((p,i)=>pname(p)||SEATS[i]).join('، '))}`:'')+(g.namesUnsure?' · ⚠ الأسامي يمكن مش دقيقة':'');
     const del=pendingDel===key?`<div class="gconfirm"><span>تحذف هاللعبة من الإحصائيات؟</span><button class="gyes" data-key="${key}">إي، احذف</button><button class="gno">لا</button></div>`:'';
-    return `<div class="gitem${del?' asking':''}" data-key="${key}"><div class="gmain"><div class="gs"><span class="us">نحن ${fmt(t.A)}</span> – <span class="them">${fmt(t.B)} هنن</span></div><small>${fmtDate(g.start)} · ${fmtDur(gameDur(g))}${names}</small></div>${tag}<button class="gdel" data-key="${key}" aria-label="احذف اللعبة">🗑</button>${del}</div>`;
+    return `<div class="gitem${del?' asking':''}" data-key="${key}"><div class="gmain"><div class="gs"><span class="us">نحن ${fmt(t.A)}</span> – <span class="them">${fmt(t.B)} هنن</span>${ctag}</div><small>${fmtDate(g.start)} · ${fmtDur(gameDur(g))}${names}</small></div>${tag}<button class="gdel" data-key="${key}" aria-label="احذف اللعبة">🗑</button>${del}</div>`;
   }).join(''):'<div class="empty">ما في ألعاب لسا.</div>';
   $('clearStats').hidden=false;$('clearStats2').hidden=true;
 }
@@ -1265,8 +1306,9 @@ $('skins').addEventListener('click',e=>{const b=e.target.closest('.skin');if(!b)
 document.querySelectorAll('.openSettings').forEach(b=>b.addEventListener('click',()=>{view='settings';render();window.scrollTo({top:0});}));
 document.querySelectorAll('.closeSettings').forEach(b=>b.addEventListener('click',()=>{view='game';render();window.scrollTo({top:0});}));
 applySkin();
-document.querySelectorAll('.openStats').forEach(b=>b.addEventListener('click',()=>{view='stats';render();window.scrollTo({top:0});}));
+document.querySelectorAll('.openStats').forEach(b=>b.addEventListener('click',()=>{if(S.session){statsClan=S.session.clan;statsDay=String(S.session.id);}view='stats';render();window.scrollTo({top:0});}));
 $('closeStats').onclick=()=>{view='game';render();window.scrollTo({top:0});};
+$('clanFilter').addEventListener('click',e=>{const b=e.target.closest('[data-clan]');if(!b)return;statsClan=b.dataset.clan;statsDay='all';statsPlayer=null;pendingDel=null;renderStats();});
 $('dayFolders').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;statsDay=b.dataset.day;pendingDel=null;renderStats();});
 $('tabTeams').onclick=()=>{statsTab='teams';renderStats();};
 $('tabPlayers').onclick=()=>{statsTab='players';renderStats();};
@@ -1315,6 +1357,7 @@ function buildSetup(){
   try{fillKnownNames();}catch(e){}
   [0,1,2,3].forEach(i=>{$('p'+i).value=S.players[i]||'';});
   drawFirst();
+  try{drawSession();}catch(e){}
   $('cancelSetup').hidden=!S.started&&!S.rounds.length;
 }
 function drawFirst(){
@@ -1324,13 +1367,18 @@ function drawFirst(){
 $('firstDealer').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setupDealer=+b.dataset.i;drawFirst();});
 $('startGame').onclick=()=>{
   if(staleCheck())return;
+  if(!S.session){if(!setupClan){toast('اختار الكلان أول شي: شركة أو انشخدة');$('sessBlock').scrollIntoView({behavior:'smooth',block:'center'});return;}
+    S.session={id:Date.now(),clan:setupClan,start:Date.now()};S.lastClan=setupClan;}
   if(curCounts()){const g=snapshot();delete g.current;S.history.push(g);NET.pendingGame=g;outboxAdd(g);}
   S.players=[0,1,2,3].map(i=>$('p'+i).value.trim().replace(/\s+/g,' '));
-  S.firstDealer=setupDealer;S.rounds=[];S.started=true;S.start=Date.now();S.end=null;view='game';persist();
+  S.firstDealer=setupDealer;S.rounds=[];S.started=true;S.start=Date.now();S.end=null;S.gameSession=S.session.id;S.gameClan=S.session.clan;view='game';persist();
   cur={buyer:'A',ab:90,kaboot:false,kabTeam:'A',proj:emptyProj()};resetAb();
   render();window.scrollTo({top:0});
 };
 $('cancelSetup').onclick=()=>{S.started=true;render();};
+$('clanSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setupClan=b.dataset.c;drawSession();});
+$('endSession').onclick=()=>{if(staleCheck())return;endSession();};
+$('endSession2').onclick=()=>{if(staleCheck())return;endSession();};
 $('skip').onclick=()=>{
   if(staleCheck())return;
   if(totals(S.rounds).done||Date.now()-lastSave<400)return;lastSave=Date.now();
