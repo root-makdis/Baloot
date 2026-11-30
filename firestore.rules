@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // met code (ingelogd) = alles mag
+    function isEditor() { return request.auth != null; }
+
+    function oldS() { return resource.data; }
+    function newS() { return request.resource.data; }
+    function changed() { return newS().diff(oldS()).affectedKeys(); }
+    function gameSaved(start) {
+      return exists(/databases/$(database)/documents/games/$(string(start)))
+          || existsAfter(/databases/$(database)/documents/games/$(string(start)));
+    }
+
+    // zonder code: alleen een ronde toevoegen aan het huidige spel
+    function addRound() {
+      return changed().hasOnly(['rounds', 'end', 'started'])
+          && newS().rounds.size() >= oldS().rounds.size()
+          && newS().rounds[0:oldS().rounds.size()] == oldS().rounds;
+    }
+
+    // zonder code: een nieuw spel beginnen (het oude spel moet bewaard zijn)
+    function newGame() {
+      return changed().hasOnly(['rounds', 'end', 'started', 'start', 'players', 'firstDealer'])
+          && newS().start > oldS().start
+          && newS().rounds.size() == 0
+          && (oldS().rounds.size() == 0
+              || gameSaved(oldS().start)
+              || oldS().get('hiddenStart', 0) == oldS().start
+              || oldS().get('statsReset', 0) > oldS().start);
+    }
+
+    match /games/{id} {
+      allow read: if true;
+      allow create: if true;
+      allow update, delete: if isEditor();
+    }
+
+    match /meta/state {
+      allow read: if true;
+      allow create, delete: if isEditor();
+      allow update: if isEditor() || addRound() || newGame();
+    }
+  }
+}
