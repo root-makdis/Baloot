@@ -371,6 +371,13 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .tables button[aria-pressed="true"]{background:var(--gold);color:var(--gold-ink)}
 .tables button.add{padding:2px 10px;color:var(--gold)}
 .tables2{align-self:center;justify-content:center}
+.contlist{display:flex;flex-direction:column;gap:8px}
+.contbtn{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;border-radius:18px;padding:12px 14px;background:var(--gold);color:var(--gold-ink);font-weight:900;font-size:1.15rem;box-shadow:0 6px 20px color-mix(in srgb,var(--gold) 22%,transparent)}
+.contbtn small{font-weight:700;font-size:.85rem;opacity:.85;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.contbtn .cscore{font-size:1.25rem;font-variant-numeric:tabular-nums}
+#cancelGame{color:var(--bad);border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--felt-2));font-weight:800}
+.occbtns{display:flex!important;flex-direction:column;gap:8px}
+.top-row .tables{order:-1;flex-basis:100%;justify-content:center;width:max-content;margin:0 auto}
 .setuptable{display:block;font-size:.85rem;color:var(--gold);font-weight:700}
 .sessinfo{font-weight:700}
 .sessinfo b{color:var(--gold)}
@@ -397,6 +404,11 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
       <button class="pill" id="cancelSetup">إلغاء</button>
     </div>
     <div class="tables tables2" id="tableBar2" hidden></div>
+    <div class="contlist" id="contList" hidden></div>
+    <div class="rconfirm" id="occConfirm" hidden>
+      <span id="occText"></span>
+      <div class="occbtns"><button class="ryes" id="occCancel">الغي هاللعبة وابدأ جديدة</button><button class="rno" id="occOther" hidden></button><button class="rno" id="occNo">لا، رجوع</button></div>
+    </div>
     <div class="block" id="sessBlock">
       <span class="lbl">السهرة</span>
       <div class="sessinfo" id="sessInfo"></div>
@@ -530,8 +542,13 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
     <div class="hist-head">
       <h2>الجولات</h2>
       <div style="display:flex;gap:8px">
+        <button class="ghost danger" id="cancelGame">❌ الغي اللعبة</button>
         <button class="ghost" id="newGame">لعبة جديدة</button>
       </div>
+    </div>
+    <div class="rconfirm" id="cancelConfirm" hidden>
+      <span>تلغي هاللعبة؟ كل الجولات رح تنمسح وما بتنحسب بالإحصائيات.</span>
+      <div><button class="ryes" id="cancelYes">إي، الغيها</button><button class="rno" id="cancelNo">لا</button></div>
     </div>
     <div class="colhead" id="colhead" hidden><span>#</span><span>المشتري</span><span>نحن</span><span>هنن</span><span></span></div>
     <div class="rconfirm" id="roundConfirm" hidden>
@@ -693,6 +710,8 @@ const snapshot=()=>snapOf(S,TABLE);
 // ---- sessions (سهرات) and clans ----
 const CLANS={sharika:'شركة',anshakhde:'انشخدة',general:'عامة'};
 let setupTest=false;
+// which screen this phone shows: the new-game screen on every app open, the game after start/continue (local, never shared)
+let atSetup=true;
 const clanName=c=>CLANS[c]||'عامة';
 let setupClan=null;
 function sessionList(){const L=(S.sessions||[]).slice();if(S.session)L.push(Object.assign({active:true},S.session));return L;}
@@ -822,7 +841,7 @@ function render(){
   const d=dealerIdx();
   $('dealerName').textContent=pName(d);$('dealerSeat').textContent=`(${SEATS[d]})`;
   $('miniTable').innerHTML=[0,1,2,3].map(i=>`<div class="seat ${seatTeam(i)}${i===d?' deal':''}" data-s="${i}"><span class="pname">${esc(pName(i))}</span></div>`).join('')+`<div class="felt">الجولة ${S.rounds.length+1}</div>`;
-  const other=view!=='game';$('setup').hidden=S.started||other;$('game').hidden=!S.started||other;$('stats').hidden=view!=='stats';$('settings').hidden=view!=='settings';
+  const showSetup=atSetup||!S.started;const other=view!=='game';$('setup').hidden=!showSetup||other;$('game').hidden=showSetup||other;try{drawContinue();drawCancel();}catch(e){}$('stats').hidden=view!=='stats';$('settings').hidden=view!=='settings';
   if(view==='settings')renderSkins();
   if(view==='stats')renderStats();
   buildProjs();preview();
@@ -1390,24 +1409,60 @@ function buildSetup(){
   [0,1,2,3].forEach(i=>{$('p'+i).value=S.players[i]||'';});
   drawFirst();
   try{drawSession();}catch(e){}
-  $('cancelSetup').hidden=!S.started&&!S.rounds.length;
+  $('cancelSetup').hidden=!tableRunning(S);try{$('occConfirm').hidden=true;}catch(e){}
 }
 function drawFirst(){
   $('firstDealer').innerHTML=[0,1,2,3].map(i=>{const n=($('p'+i).value||'').trim();return `<button data-i="${i}" aria-pressed="${i===setupDealer}">${SEATS[i]}${n?`<small>${esc(n)}</small>`:''}</button>`;}).join('');
 }
 [0,1,2,3].forEach(i=>$('p'+i).addEventListener('input',drawFirst));
 $('firstDealer').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setupDealer=+b.dataset.i;drawFirst();});
+// a running game: started, has rounds, not finished, not hidden
+function tableRunning(g){return !!(g&&g.started&&g.start&&g.rounds&&g.rounds.length&&g.hiddenStart!==g.start&&!totals(g.rounds).done);}
+function tableGame(tid){return tid===TABLE?S:(REMOTE_TABLES&&REMOTE_TABLES[tid])||null;}
+function freeTable(){return TABLE_IDS.find(t=>t!==TABLE&&!tableRunning(tableGame(t)));}
+function drawContinue(){
+  const box=$('contList');if(!box)return;
+  const ids=TABLE_IDS.filter(t=>tableRunning(tableGame(t)));
+  box.hidden=!ids.length;
+  box.innerHTML=ids.map(t=>{const g=tableGame(t),tt=totals(g.rounds),pl=(g.players||[]).map(x=>resolveName(x)).filter(Boolean);
+    return `<button class="contbtn" data-cont="${t}"><span>كمّل اللعبة · ${tableName(t)}</span><span class="cscore">نحن ${fmt(tt.A)} – ${fmt(tt.B)} هنن</span>${pl.length?`<small>${esc(pl.join('، '))}</small>`:''}</button>`;}).join('');
+}
+function drawCancel(){try{$('cancelGame').hidden=!tableRunning(S);if(!tableRunning(S))$('cancelConfirm').hidden=true;}catch(e){}}
+$('contList').addEventListener('click',e=>{const b=e.target.closest('[data-cont]');if(!b)return;const t=b.dataset.cont;
+  if(t!==TABLE)switchTable(t);atSetup=false;view='game';render();window.scrollTo({top:0});});
+// cancel the running game on this table: nothing is saved, the table is empty again (anyone may do it)
+function cancelGame(){
+  const g=gid(S);outbox=outbox.filter(x=>gid(x)!==g);lsSet(OUTBOX,outbox);
+  const keepSess=S.session;Object.assign(S,emptyGame());delete S.hiddenStart;delete S.gameSession;delete S.gameClan;S.session=keepSess;
+  cur={buyer:'A',ab:90,kaboot:false,kabTeam:'A',proj:emptyProj()};try{resetAb();}catch(e){}
+  atSetup=true;persist();buildSetup();render();window.scrollTo({top:0});toast('انلغت اللعبة');
+}
+$('cancelGame').onclick=()=>{$('cancelConfirm').hidden=false;try{$('cancelConfirm').scrollIntoView({block:'nearest'});}catch(e){}};
+$('cancelNo').onclick=()=>{$('cancelConfirm').hidden=true;};
+$('cancelYes').onclick=()=>{if(staleCheck()){$('cancelConfirm').hidden=true;return;}$('cancelConfirm').hidden=true;if(!tableRunning(S))return;cancelGame();};
+let occPending=false;
+$('occNo').onclick=()=>{$('occConfirm').hidden=true;occPending=false;};
+$('occCancel').onclick=()=>{if(staleCheck())return;$('occConfirm').hidden=true;const keep=[0,1,2,3].map(i=>$('p'+i).value),d=setupDealer,c=setupClan,tst=setupTest;
+  cancelGame();[0,1,2,3].forEach(i=>$('p'+i).value=keep[i]);setupDealer=d;setupClan=c;setupTest=tst;drawFirst();drawSession();occPending=true;$('startGame').click();};
+$('occOther').onclick=()=>{const t=freeTable();if(!t)return;$('occConfirm').hidden=true;const keep=[0,1,2,3].map(i=>$('p'+i).value),d=setupDealer,c=setupClan,tst=setupTest;
+  switchTable(t);atSetup=true;view='game';buildSetup();[0,1,2,3].forEach(i=>$('p'+i).value=keep[i]);setupDealer=d;setupClan=c;setupTest=tst;drawFirst();drawSession();render();occPending=true;$('startGame').click();};
 $('startGame').onclick=()=>{
   if(staleCheck())return;
+  // this table still has an unfinished game: ask (cancel it, or use another table) instead of replacing it
+  if(tableRunning(S)&&!occPending){const tt=totals(S.rounds),t=freeTable();
+    $('occText').innerHTML=`على ${esc(tableName(TABLE))} في لعبة لسا ما خلصت (نحن ${fmt(tt.A)} – ${fmt(tt.B)} هنن). شو بدك تعمل؟`;
+    $('occOther').hidden=!t;if(t)$('occOther').textContent='ابدأ على '+tableName(t)+' (اللعبة التانية بتضل)';
+    $('occConfirm').hidden=false;try{$('occConfirm').scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}return;}
+  occPending=false;
   if(!S.session&&!setupTest){if(!setupClan){toast('اختار الكلان أول شي: شركة أو انشخدة');$('sessBlock').scrollIntoView({behavior:'smooth',block:'center'});return;}
     S.session={id:Date.now(),clan:setupClan,start:Date.now()};S.lastClan=setupClan;}
   if(curCounts()){const g=snapshot();delete g.current;S.history.push(g);NET.pendingGame=g;outboxAdd(g);}
   S.players=[0,1,2,3].map(i=>$('p'+i).value.trim().replace(/\s+/g,' '));
-  S.firstDealer=setupDealer;S.rounds=[];S.started=true;S.start=Date.now();S.end=null;S.gameSession=S.session?S.session.id:null;S.gameClan=setupTest?'test':S.session.clan;setupTest=false;view='game';persist();
+  S.firstDealer=setupDealer;S.rounds=[];S.started=true;S.start=Date.now();S.end=null;S.gameSession=S.session?S.session.id:null;S.gameClan=setupTest?'test':S.session.clan;setupTest=false;atSetup=false;view='game';persist();
   cur={buyer:'A',ab:90,kaboot:false,kabTeam:'A',proj:emptyProj()};resetAb();
   render();window.scrollTo({top:0});
 };
-$('cancelSetup').onclick=()=>{S.started=true;render();};
+$('cancelSetup').onclick=()=>{if(!tableRunning(S))return;atSetup=false;render();window.scrollTo({top:0});};
 $('testToggle').onclick=()=>{setupTest=!setupTest;drawSession();};
 $('clanSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setupClan=b.dataset.c;drawSession();});
 $('endSession').onclick=()=>{if(staleCheck())return;endSession();};
@@ -1454,7 +1509,7 @@ $('save').onclick=()=>{
   resetAb();render();
   window.scrollTo({top:0,behavior:'smooth'});
 };
-const openSetup=()=>{if(Date.now()-winAt<900)return;S.started=false;view='game';setupDealer=S.firstDealer;buildSetup();render();window.scrollTo({top:0});};
+const openSetup=()=>{if(Date.now()-winAt<900)return;atSetup=true;view='game';setupDealer=S.firstDealer;buildSetup();render();window.scrollTo({top:0});};
 $('newGame').onclick=openSetup;$('newGame2').onclick=openSetup;
 buildSetup();
 $('ab').value=entryVal;$('abRange').value=entryVal;
@@ -1517,7 +1572,7 @@ function cloudSetState(){if(!canAdd())return;const a=NET.api,b=a.writeBatch(NET.
       const or=rt.rounds||[],nr=td.rounds||[];
       const sameGame=J(td.start)===J(rt.start);
       const appendOnly=sameGame&&nr.length>=or.length&&J(nr.slice(0,or.length))===J(or);
-      if(appendOnly&&a.arrayUnion){const up={};ch.forEach(k=>{if(k!=='rounds')up[k]=td[k]===undefined?null:td[k];});
+      if(appendOnly&&a.arrayUnion){const up={start:td.start===undefined?null:td.start};ch.forEach(k=>{if(k!=='rounds')up[k]=td[k]===undefined?null:td[k];});
         if(nr.length>or.length)up.rounds=a.arrayUnion(...nr.slice(or.length));b.update(tref,up);}
       else b.set(tref,td);
       n++;}
@@ -1584,8 +1639,8 @@ function afterSync(){
 // ---- table switcher ----
 function drawTables(){
   const bar=$('tableBar');if(!bar)return;
-  if(!REMOTE_TABLES){bar.hidden=true;try{$('tableBar2').hidden=true;}catch(e){}$('setupTable').textContent='';return;}
-  const ids=TABLE_IDS.filter(t=>REMOTE_TABLES[t]||t===TABLE||t==='t1');
+  if(!NET.api){bar.hidden=true;try{$('tableBar2').hidden=true;}catch(e){}$('setupTable').textContent='';return;}
+  const RT=REMOTE_TABLES||{};const ids=TABLE_IDS.filter(t=>RT[t]||t===TABLE||t==='t1');
   const next=TABLE_IDS.find(t=>!ids.includes(t));
   bar.hidden=false;const bar2=$('tableBar2');
   bar.innerHTML=ids.map(t=>`<button data-table="${t}" aria-pressed="${t===TABLE}">${tableName(t)}</button>`).join('')+(next?`<button class="add" data-table="${next}" aria-label="طاولة جديدة">+</button>`:'');
