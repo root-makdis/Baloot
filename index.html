@@ -948,7 +948,7 @@ function renderDays(all){
 }
 function renderStats(){
   try{fillKnownNames();}catch(e){}
-  const all=allGames().map((g,i)=>({g,key:g.current?'cur':'h'+i}));
+  const all=allGames().map(g=>({g,key:g.current?'cur':'g'+gid(g)}));
   renderDays(all);
   const entries=all.filter(x=>(statsClan==='all'||(x.g.clan||'general')===statsClan)&&(statsDay==='all'||(x.g.session?String(x.g.session):'none')===statsDay));
   $('tabTeams').setAttribute('aria-pressed',statsTab==='teams');$('tabPlayers').setAttribute('aria-pressed',statsTab==='players');
@@ -1348,7 +1348,7 @@ $('glist').addEventListener('click',e=>{
   const d=e.target.closest('.gdel'),y=e.target.closest('.gyes'),n=e.target.closest('.gno');
   if(d){pendingDel=pendingDel===d.dataset.key?null:d.dataset.key;renderStats();return;}
   if(n){pendingDel=null;renderStats();return;}
-  if(y){if(staleCheck())return;const k=y.dataset.key;if(k==='cur')S.hiddenStart=S.start;else{const gone=S.history.splice(+k.slice(1),1)[0];if(gone)cloudDelGame(gone);}pendingDel=null;persist();renderStats();}
+  if(y){if(staleCheck())return;const k=y.dataset.key;if(k==='cur')S.hiddenStart=S.start;else{const at=S.history.findIndex(h=>'g'+gid(h)===k);const gone=at>=0?S.history.splice(at,1)[0]:null;if(gone)cloudDelGame(gone);}pendingDel=null;persist();renderStats();}
 });
 $('clearStats').onclick=()=>{$('clearStats').hidden=true;$('clearStats2').hidden=false;};
 $('resetYes').onclick=()=>{if(staleCheck())return;cloudDelGames(S.history);S.history=[];S.statsReset=Date.now();persist();renderStats();};
