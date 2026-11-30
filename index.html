@@ -356,6 +356,12 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .exportbox div{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .exportbox button{border:1.5px solid var(--gold);border-radius:10px;padding:8px;font-weight:800;background:transparent;color:var(--gold)}
 .exportbox button:first-child{background:var(--gold);color:var(--gold-ink)}
+.netchip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 12px;font-weight:700;font-size:.85rem;color:var(--fg)}
+.netbox{display:flex;flex-direction:column;gap:10px;background:var(--felt-2);border:1px solid var(--line);border-radius:18px;padding:14px;font-weight:700}
+.netbox #netLogin{display:grid;grid-template-columns:1fr auto;gap:8px}
+.netbox #netLogin[hidden]{display:none}
+.netbox input{background:rgba(0,0,0,.25);border:2px solid var(--gold);border-radius:12px;padding:8px 10px;font-weight:800;font-size:1.1rem;color:var(--fg);min-width:0}
+.netbox #netGo{border:0;border-radius:12px;padding:8px 18px;font-weight:900;background:var(--gold);color:var(--gold-ink)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-width:380px){.score{font-size:3rem}.ab .pm{width:44px;height:44px}}
 </style>
@@ -394,6 +400,7 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
     <h1>بلوط حي السريان</h1>
     <div class="top-row">
       <span class="goal">اللعب لـ <span class="num">106</span></span>
+      <button class="netchip" id="netChip" hidden></button>
       <button class="statsbtn openStats"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="2" y="10" width="4" height="8" rx="1" fill="currentColor"/><rect x="8" y="5" width="4" height="13" rx="1" fill="currentColor"/><rect x="14" y="2" width="4" height="16" rx="1" fill="currentColor"/></svg>الإحصائيات</button>
       <button class="gearbtn openSettings" aria-label="الإعدادات"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4L10.7 6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.3 2.5h4l.3-2.5a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
     </div>
@@ -511,6 +518,12 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
       <button class="pill closeSettings" aria-label="رجوع">→ رجوع</button>
       <h2>الإعدادات</h2>
       <span style="width:60px"></span>
+    </div>
+    <h2 class="sh">أونلاين</h2>
+    <div class="netbox" id="netBox">
+      <span id="netText">عم يتصل…</span>
+      <div id="netLogin" hidden><input id="netCode" type="password" inputmode="numeric" autocomplete="current-password" placeholder="الكود" dir="ltr"><button id="netGo">افتح</button></div>
+      <button id="netOut" class="ghost" hidden>اقفل هالموبايل</button>
     </div>
     <h2 class="sh">شكل التطبيق</h2>
     <div class="skins" id="skins"></div>
@@ -655,7 +668,7 @@ if(S.abFor==='buyer')abFor='buyer';
 entryVal=abFor==='buyer'?cur.ab:TOTAL-cur.ab;
 const pName=i=>resolveName(S.players[i])||SEATS[i];
 const dealerIdx=()=>(S.firstDealer+S.rounds.length)%4;
-const persist=()=>{try{const raw=JSON.stringify(S);localStorage.setItem(KEY,raw);lastRaw=raw;}catch(e){}};
+const persist=()=>{try{const raw=JSON.stringify(S);localStorage.setItem(KEY,raw);lastRaw=raw;}catch(e){}cloudSetState();};
 // returns true when another copy of the app changed the game: the screen is refreshed and the tapped action is skipped
 function staleCheck(){if(!loadS())return false;abFor=S.abFor==='buyer'?'buyer':'opp';setupDealer=S.firstDealer;pendingDel=null;
   try{pendingRound=null;$('roundConfirm').hidden=true;}catch(e){}
@@ -1282,10 +1295,10 @@ $('glist').addEventListener('click',e=>{
   const d=e.target.closest('.gdel'),y=e.target.closest('.gyes'),n=e.target.closest('.gno');
   if(d){pendingDel=pendingDel===d.dataset.key?null:d.dataset.key;renderStats();return;}
   if(n){pendingDel=null;renderStats();return;}
-  if(y){if(staleCheck())return;const k=y.dataset.key;if(k==='cur')S.hiddenStart=S.start;else S.history.splice(+k.slice(1),1);pendingDel=null;persist();renderStats();}
+  if(y){if(staleCheck())return;const k=y.dataset.key;if(k==='cur')S.hiddenStart=S.start;else{const gone=S.history.splice(+k.slice(1),1)[0];if(gone)cloudDelGame(gone);}pendingDel=null;persist();renderStats();}
 });
 $('clearStats').onclick=()=>{$('clearStats').hidden=true;$('clearStats2').hidden=false;};
-$('resetYes').onclick=()=>{if(staleCheck())return;S.history=[];S.statsReset=Date.now();persist();renderStats();};
+$('resetYes').onclick=()=>{if(staleCheck())return;cloudDelGames(S.history);S.history=[];S.statsReset=Date.now();persist();renderStats();};
 $('resetNo').onclick=()=>{$('clearStats').hidden=false;$('clearStats2').hidden=true;};
 // ---- export everything saved on this phone as text ----
 const exportData=()=>'BALOOT-DATA '+JSON.stringify(Object.assign({exportedAt:new Date().toISOString()},S));
@@ -1311,7 +1324,7 @@ function drawFirst(){
 $('firstDealer').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setupDealer=+b.dataset.i;drawFirst();});
 $('startGame').onclick=()=>{
   if(staleCheck())return;
-  if(curCounts()){const g=snapshot();delete g.current;S.history.push(g);S.history=S.history.slice(-100);}
+  if(curCounts()){const g=snapshot();delete g.current;S.history.push(g);cloudPutGame(g);}
   S.players=[0,1,2,3].map(i=>$('p'+i).value.trim().replace(/\s+/g,' '));
   S.firstDealer=setupDealer;S.rounds=[];S.started=true;S.start=Date.now();S.end=null;view='game';persist();
   cur={buyer:'A',ab:90,kaboot:false,kabTeam:'A',proj:emptyProj()};resetAb();
@@ -1367,11 +1380,101 @@ $('ab').value=entryVal;$('abRange').value=entryVal;
 render();
 
 // app updates: register the service worker, check for updates when the app comes back, reload once a new version takes over
+// ===== online sync (Firebase): everyone with the link sees the same games; writing needs the code =====
+const NET={api:null,db:null,auth:null,unlocked:false,stateSynced:false,gamesSynced:false,remoteGames:null,remoteState:undefined,err:''};
+const LOCAL_ONLY=['skin','abFor','namesFixed'];
+const clean=o=>JSON.parse(JSON.stringify(o));
+const gid=g=>String(g.start||0);
+function stateDoc(){const o={};Object.keys(S).forEach(k=>{if(k!=='history'&&!LOCAL_ONLY.includes(k))o[k]=S[k];});return clean(o);}
+const canWrite=()=>NET.api&&NET.unlocked&&NET.stateSynced&&NET.gamesSynced;
+function netFail(e){NET.err=(e&&e.code)||'error';renderNet();toast('ما انحفظ أونلاين، جرّب كمان مرة');}
+function cloudSetState(){if(!canWrite())return;const a=NET.api;a.setDoc(a.doc(NET.db,'meta','state'),stateDoc()).catch(netFail);}
+function cloudPutGame(g){if(!canWrite())return;const a=NET.api,c=clean(g);delete c.current;a.setDoc(a.doc(NET.db,'games',gid(c)),c).catch(netFail);}
+function cloudDelGame(g){if(!canWrite())return;const a=NET.api;a.deleteDoc(a.doc(NET.db,'games',gid(g))).catch(netFail);}
+async function cloudDelGames(list){if(!canWrite())return;const a=NET.api;for(let i=0;i<list.length;i+=400){const b=a.writeBatch(NET.db);list.slice(i,i+400).forEach(g=>b.delete(a.doc(NET.db,'games',gid(g))));await b.commit().catch(netFail);}}
+function saveLocal(){try{const raw=JSON.stringify(S);localStorage.setItem(KEY,raw);lastRaw=raw;}catch(e){}}
+function refreshAll(){abFor=S.abFor==='buyer'?'buyer':'opp';setupDealer=S.firstDealer;try{buildSetup();}catch(e){}render();}
+// first phone that unlocks while the online store is still empty uploads what it has
+async function maybeMigrate(){
+  if(!NET.unlocked||NET.remoteGames===null||NET.remoteState===undefined)return;
+  const a=NET.api;
+  if(NET.remoteState===null){NET.stateSynced=true;await a.setDoc(a.doc(NET.db,'meta','state'),stateDoc()).catch(netFail);}
+  if(NET.remoteGames.length===0&&S.history.length&&!NET.migrated){NET.migrated=true;NET.gamesSynced=true;
+    const list=S.history.slice();for(let i=0;i<list.length;i+=400){const b=a.writeBatch(NET.db);list.slice(i,i+400).forEach(g=>{const c=clean(g);delete c.current;b.set(a.doc(NET.db,'games',gid(c)),c);});await b.commit().catch(netFail);}
+    toast('انرفعت كل الألعاب أونلاين ✓');}
+  NET.stateSynced=true;NET.gamesSynced=true;renderNet();
+}
+function renderNet(){
+  const chip=$('netChip');if(!chip)return;
+  if(!NET.api){chip.hidden=true;$('netText').textContent='الأونلاين مش مشغّل لهلق. البيانات محفوظة على هالموبايل بس.';$('netLogin').hidden=true;$('netOut').hidden=true;return;}
+  chip.hidden=false;
+  chip.textContent=NET.unlocked?'🟢 أونلاين':'🔒 مشاهدة بس';
+  $('netText').textContent=NET.unlocked?'هالموبايل مفتوح: فيك تسجّل وتمسح، وكل شي بيبيّن عند الكل.':'كل حدا معو الرابط بيشوف النتايج. لتسجّل أو تمسح، حط الكود:';
+  if(NET.err==='auth')$('netText').textContent='الكود غلط. جرّب كمان مرة:';
+  $('netLogin').hidden=NET.unlocked;$('netOut').hidden=!NET.unlocked;
+}
+window.onlineInit=(api,db,auth)=>{
+  NET.api=api;NET.db=db;NET.auth=auth;renderNet();
+  api.onSnapshot(api.doc(db,'meta','state'),snap=>{
+    if(snap.metadata.fromCache&&!snap.exists())return;
+    if(!snap.exists()){NET.remoteState=null;maybeMigrate();return;}
+    NET.remoteState=snap.data();NET.stateSynced=true;
+    const keep={history:S.history};LOCAL_ONLY.forEach(k=>keep[k]=S[k]);
+    S=Object.assign(JSON.parse(S0),NET.remoteState,keep);saveLocal();refreshAll();maybeMigrate();
+  },e=>{NET.err='read';renderNet();});
+  api.onSnapshot(api.collection(db,'games'),snap=>{
+    if(snap.metadata.fromCache&&snap.empty)return;
+    const list=snap.docs.map(d=>d.data()).sort((a,b)=>(a.start||0)-(b.start||0));
+    NET.remoteGames=list;
+    if(list.length||NET.migrated||!S.history.length){S.history=list;NET.gamesSynced=true;saveLocal();refreshAll();}
+    maybeMigrate();
+  },e=>{NET.err='read';renderNet();});
+  api.onAuthStateChanged(auth,u=>{NET.unlocked=!!u;if(u)NET.err='';renderNet();maybeMigrate();});
+};
+// actions that change data need the code
+const WRITE_SEL='#save,#skip,#startGame,.x,#roundDelYes,.gyes,#resetYes,#clearStats,.renok,.dupyes,.dupno,[data-unalias],#newGame,#newGame2,.gdel,[data-ren]';
+document.addEventListener('click',e=>{
+  if(!NET.api||NET.unlocked)return;const t=e.target.closest(WRITE_SEL);if(!t)return;
+  e.preventDefault();e.stopImmediatePropagation();toast('🔒 حط الكود بالإعدادات لتقدر تسجّل');view='settings';render();setTimeout(()=>{try{$('netCode').focus();}catch(err){}},50);
+},true);
+$('netChip').onclick=()=>{view='settings';render();window.scrollTo({top:0});};
+const netLogin=async()=>{const code=$('netCode').value.trim();if(!code)return;
+  try{await NET.api.signIn(NET.auth,window.FIREBASE_LOGIN_EMAIL,code);$('netCode').value='';toast('انفتح ✓');}
+  catch(e){NET.err='auth';renderNet();}};
+$('netGo').onclick=netLogin;$('netCode').addEventListener('keydown',e=>{if(e.key==='Enter')netLogin();});
+$('netOut').onclick=()=>{NET.api.signOut(NET.auth);};
+renderNet();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload();}});
   navigator.serviceWorker.register('sw.js').then(r=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{});});}).catch(()=>{});
 });}
+</script>
+<script>
+// ===== Firebase settings: paste the values from the Firebase console here =====
+window.FIREBASE_CONFIG={
+  apiKey:"AIzaSyBGrJ2a-9gpmVEVvGJhDyulILEP8WK46Ws",
+  authDomain:"baloot-hy-alsryaan.firebaseapp.com",
+  projectId:"baloot-hy-alsryaan",
+  storageBucket:"baloot-hy-alsryaan.firebasestorage.app",
+  messagingSenderId:"956618032230",
+  appId:"1:956618032230:web:fb312254b978756c9e99a7"
+};
+window.FIREBASE_LOGIN_EMAIL="speler@baloot.app";
+</script>
+<script type="module">
+const cfg=window.FIREBASE_CONFIG;
+if(cfg&&cfg.apiKey&&cfg.apiKey!=='PLAK_HIER'){
+  try{
+    const V='https://www.gstatic.com/firebasejs/10.12.2/';
+    const [{initializeApp},fs,au]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-firestore.js'),import(V+'firebase-auth.js')]);
+    const app=initializeApp(cfg);
+    let db;try{db=fs.initializeFirestore(app,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})});}catch(e){db=fs.getFirestore(app);}
+    const auth=au.getAuth(app);
+    window.onlineInit({doc:fs.doc,collection:fs.collection,setDoc:fs.setDoc,deleteDoc:fs.deleteDoc,writeBatch:fs.writeBatch,onSnapshot:fs.onSnapshot,
+      onAuthStateChanged:au.onAuthStateChanged,signIn:au.signInWithEmailAndPassword,signOut:au.signOut},db,auth);
+  }catch(e){console.warn('online off',e);}
+}
 </script>
 
 </body>
