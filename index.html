@@ -350,6 +350,12 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 :root[data-skin="shisha"] .team .tn{text-shadow:0 0 10px var(--c)}
 :root[data-skin="shisha"] .save{background:linear-gradient(90deg,#ff7a3d,#ffb257);box-shadow:0 0 22px color-mix(in srgb,var(--gold) 50%,transparent)}
 :root[data-skin="shisha"] .vs{box-shadow:0 0 14px var(--gold)}
+.exportbtn{border:2px solid var(--gold);background:transparent;color:var(--gold);border-radius:14px;padding:12px;font-weight:800;font-size:1.05rem;width:100%}
+.exportbox{display:flex;flex-direction:column;gap:10px;background:var(--felt-2);border:1.5px solid var(--gold);border-radius:16px;padding:12px;font-weight:700;font-size:.92rem}
+.exportbox textarea{width:100%;background:rgba(0,0,0,.3);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:8px;font:12px ui-monospace,Menlo,monospace;resize:vertical}
+.exportbox div{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.exportbox button{border:1.5px solid var(--gold);border-radius:10px;padding:8px;font-weight:800;background:transparent;color:var(--gold)}
+.exportbox button:first-child{background:var(--gold);color:var(--gold-ink)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-width:380px){.score{font-size:3rem}.ab .pm{width:44px;height:44px}}
 </style>
@@ -536,6 +542,12 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
     <div class="ptable" id="projStats"></div>
     <h2 class="sh">آخر الألعاب</h2>
     <div class="glist" id="glist"></div>
+    </div>
+    <button class="exportbtn" id="exportBtn">📤 سحب كل البيانات</button>
+    <div class="exportbox" id="exportBox" hidden>
+      <span>هاد كل شي محفوظ على هالموبايل: كل الألعاب والجولات والأسامي. انسخو وابعتو بواتساب أو الصقو عند Claude.</span>
+      <textarea id="exportText" readonly dir="ltr" rows="6"></textarea>
+      <div><button id="exportCopy">انسخ</button><button id="exportShare">شارك</button><button id="exportClose">سكّر</button></div>
     </div>
     <button class="reset" id="clearStats">↺ تصفير الإحصائيات</button>
     <div class="reset-confirm" id="clearStats2" hidden>
@@ -1275,6 +1287,16 @@ $('glist').addEventListener('click',e=>{
 $('clearStats').onclick=()=>{$('clearStats').hidden=true;$('clearStats2').hidden=false;};
 $('resetYes').onclick=()=>{if(staleCheck())return;S.history=[];S.statsReset=Date.now();persist();renderStats();};
 $('resetNo').onclick=()=>{$('clearStats').hidden=false;$('clearStats2').hidden=true;};
+// ---- export everything saved on this phone as text ----
+const exportData=()=>'BALOOT-DATA '+JSON.stringify(Object.assign({exportedAt:new Date().toISOString()},S));
+$('exportBtn').onclick=()=>{staleCheck();$('exportText').value=exportData();$('exportBox').hidden=false;$('exportShare').hidden=!navigator.share;
+  setTimeout(()=>{try{$('exportBox').scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}},30);};
+$('exportClose').onclick=()=>{$('exportBox').hidden=true;};
+$('exportCopy').onclick=async()=>{const ta=$('exportText');let ok=false;
+  try{await navigator.clipboard.writeText(ta.value);ok=true;}catch(e){}
+  if(!ok){try{ta.focus();ta.select();ta.setSelectionRange(0,ta.value.length);ok=document.execCommand('copy');}catch(e){}}
+  toast(ok?'انتسخت كل البيانات ✓':'ما زبط النسخ. اضغط مطوّل عالنص واختار «تحديد الكل» وبعدين «نسخ»');};
+$('exportShare').onclick=async()=>{try{await navigator.share({title:'بيانات البلوط',text:$('exportText').value});}catch(e){if(e&&e.name!=='AbortError')toast('ما زبطت المشاركة، استعمل «انسخ»');}};
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function buildSetup(){
   try{fillKnownNames();}catch(e){}
