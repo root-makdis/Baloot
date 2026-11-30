@@ -652,7 +652,7 @@ function totals(rounds){
   return o;
 }
 const snapshot=()=>({start:S.start,end:S.end,players:S.players.slice(),firstDealer:S.firstDealer,rounds:S.rounds,current:true});
-const curCounts=()=>S.rounds.length&&!(S.statsReset&&S.start<S.statsReset)&&S.hiddenStart!==S.start;
+const curCounts=()=>S.rounds.length&&S.hiddenStart!==S.start;
 const allGames=()=>S.history.concat(curCounts()?[snapshot()]:[]);
 const gameDur=g=>{const last=g.rounds.length?(g.rounds[g.rounds.length-1].t||g.start):g.start;return Math.max(0,(g.end||last)-g.start);};
 const fmtDur=ms=>{const m=Math.round(ms/60000);if(m<60)return `${m} دقيقة`;const h=Math.floor(m/60);return `${h} س ${m%60} د`;};
@@ -1246,9 +1246,9 @@ let sceneRaf=0,lastT=0;
 const ANIM={felt:1,marina:1,shisha:1,xmas:1};
 const reduceMotion=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}};
 function drawScene(t){
-  const cv=$('scene');if(!cv)return;const dpr=Math.min(2,window.devicePixelRatio||1),W=innerWidth,H=innerHeight;
+  const cv=$('scene');if(!cv)return;const dpr=Math.min(2,window.devicePixelRatio||1),W=innerWidth,H=innerHeight;if(!W||!H)return;
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
-  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);c.fillStyle='#000';c.fillRect(0,0,W,H);(SCENES[S.skin]||SCENES.felt)(c,W,H,t);
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);c.fillStyle='#000';c.fillRect(0,0,W,H);try{(SCENES[S.skin]||SCENES.felt)(c,W,H,t);}catch(e){}
 }
 function loop(ts){sceneRaf=requestAnimationFrame(loop);if(ts-lastT<45)return;lastT=ts;drawScene(ts/1000);}
 function startScene(){cancelAnimationFrame(sceneRaf);drawScene(performance.now()/1000);if(ANIM[S.skin]&&!reduceMotion()&&!document.hidden)sceneRaf=requestAnimationFrame(loop);}
@@ -1324,7 +1324,7 @@ function drawFirst(){
 $('firstDealer').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setupDealer=+b.dataset.i;drawFirst();});
 $('startGame').onclick=()=>{
   if(staleCheck())return;
-  if(curCounts()){const g=snapshot();delete g.current;S.history.push(g);NET.pendingGame=g;}
+  if(curCounts()){const g=snapshot();delete g.current;S.history.push(g);NET.pendingGame=g;outboxAdd(g);}
   S.players=[0,1,2,3].map(i=>$('p'+i).value.trim().replace(/\s+/g,' '));
   S.firstDealer=setupDealer;S.rounds=[];S.started=true;S.start=Date.now();S.end=null;view='game';persist();
   cur={buyer:'A',ab:90,kaboot:false,kabTeam:'A',proj:emptyProj()};resetAb();
@@ -1389,25 +1389,52 @@ function stateDoc(){const o={};Object.keys(S).forEach(k=>{if(k!=='history'&&!LOC
 const canAdd=()=>NET.api&&NET.stateSynced&&NET.gamesSynced;
 const canWrite=()=>canAdd()&&NET.unlocked;
 function netFail(e){NET.err=(e&&e.code)||'error';renderNet();toast('ما انحفظ أونلاين، جرّب كمان مرة');}
+// ---- outbox: games this phone has that are not online yet. They are never thrown away until they are online. ----
+const OUTBOX='baloot-ar-outbox', SYNCED_ONCE='baloot-ar-synced-once';
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+let outbox=lsGet(OUTBOX,[]);
+if(!lsGet(SYNCED_ONCE,false)){
+  // first time this phone goes online: everything it has so far is queued, and a full copy is kept as a backup
+  const have=new Set(outbox.map(gid));S.history.forEach(g=>{if(!have.has(gid(g))){const c=clean(g);delete c.current;outbox.push(c);}});lsSet(OUTBOX,outbox);
+  if(S.history.length||S.rounds.length)lsSet('baloot-ar-backup-'+Date.now(),S);
+}
+function outboxAdd(g){const c=clean(g);delete c.current;if(!outbox.some(x=>gid(x)===gid(c))){outbox.push(c);lsSet(OUTBOX,outbox);}}
+let flushing=false;const inflight=new Set();
+async function flushOutbox(){
+  if(flushing||!canAdd()||NET.remoteGames===null)return;
+  const online=new Set(NET.remoteGames.map(gid));inflight.forEach(id=>online.add(id));
+  const before=outbox.length;outbox=outbox.filter(g=>!online.has(gid(g)));if(outbox.length!==before)lsSet(OUTBOX,outbox);
+  if(!outbox.length)return;
+  flushing=true;const a=NET.api,todo=outbox.slice();
+  try{for(let i=0;i<todo.length;i+=400){const b=a.writeBatch(NET.db);todo.slice(i,i+400).forEach(g=>b.set(a.doc(NET.db,'games',gid(g)),g));await b.commit();}
+    const done=new Set(todo.map(gid));outbox=outbox.filter(g=>!done.has(gid(g)));lsSet(OUTBOX,outbox);if(todo.length>1)toast('انرفعت '+todo.length+' لعبة أونلاين ✓');}
+  catch(e){console.warn('outbox',e);}finally{flushing=false;}  // stays in the outbox, tried again on the next sync
+}
 function cloudSetState(){if(!canAdd())return;const a=NET.api;
   // a new game: save the finished game and the fresh state together
-  if(NET.pendingGame){const g=clean(NET.pendingGame);NET.pendingGame=null;delete g.current;const b=a.writeBatch(NET.db);
-    b.set(a.doc(NET.db,'games',gid(g)),g);b.set(a.doc(NET.db,'meta','state'),stateDoc());b.commit().catch(netFail);return;}
+  if(NET.pendingGame){const g=clean(NET.pendingGame);NET.pendingGame=null;delete g.current;const b=a.writeBatch(NET.db);inflight.add(gid(g));
+    b.set(a.doc(NET.db,'games',gid(g)),g);b.set(a.doc(NET.db,'meta','state'),stateDoc());b.commit().then(()=>{outbox=outbox.filter(x=>gid(x)!==gid(g));lsSet(OUTBOX,outbox);}).catch(netFail).finally(()=>inflight.delete(gid(g)));return;}
   a.setDoc(a.doc(NET.db,'meta','state'),stateDoc()).catch(netFail);}
 function cloudPutGame(g){if(!canWrite())return;const a=NET.api,c=clean(g);delete c.current;a.setDoc(a.doc(NET.db,'games',gid(c)),c).catch(netFail);}
-function cloudDelGame(g){if(!canWrite())return;const a=NET.api;a.deleteDoc(a.doc(NET.db,'games',gid(g))).catch(netFail);}
-async function cloudDelGames(list){if(!canWrite())return;const a=NET.api;for(let i=0;i<list.length;i+=400){const b=a.writeBatch(NET.db);list.slice(i,i+400).forEach(g=>b.delete(a.doc(NET.db,'games',gid(g))));await b.commit().catch(netFail);}}
+function cloudDelGame(g){outbox=outbox.filter(x=>gid(x)!==gid(g));lsSet(OUTBOX,outbox);if(!canWrite())return;const a=NET.api;a.deleteDoc(a.doc(NET.db,'games',gid(g))).catch(netFail);}
+async function cloudDelGames(list){const ids=new Set(list.map(gid));outbox=outbox.filter(x=>!ids.has(gid(x)));lsSet(OUTBOX,outbox);
+  if(!canWrite())return;const a=NET.api;for(let i=0;i<list.length;i+=400){const b=a.writeBatch(NET.db);list.slice(i,i+400).forEach(g=>b.delete(a.doc(NET.db,'games',gid(g))));await b.commit().catch(netFail);}}
 function saveLocal(){try{const raw=JSON.stringify(S);localStorage.setItem(KEY,raw);lastRaw=raw;}catch(e){}}
 function refreshAll(){abFor=S.abFor==='buyer'?'buyer':'opp';setupDealer=S.firstDealer;try{buildSetup();}catch(e){}render();}
-// first phone that unlocks while the online store is still empty uploads what it has
-async function maybeMigrate(){
-  if(!NET.unlocked||NET.remoteGames===null||NET.remoteState===undefined)return;
-  const a=NET.api;
-  if(NET.remoteState===null){NET.stateSynced=true;await a.setDoc(a.doc(NET.db,'meta','state'),stateDoc()).catch(netFail);}
-  if(NET.remoteGames.length===0&&S.history.length&&!NET.migrated){NET.migrated=true;NET.gamesSynced=true;
-    const list=S.history.slice();for(let i=0;i<list.length;i+=400){const b=a.writeBatch(NET.db);list.slice(i,i+400).forEach(g=>{const c=clean(g);delete c.current;b.set(a.doc(NET.db,'games',gid(c)),c);});await b.commit().catch(netFail);}
-    toast('انرفعت كل الألعاب أونلاين ✓');}
-  NET.stateSynced=true;NET.gamesSynced=true;renderNet();
+// what the stats show: everything online plus what is still waiting in the outbox
+function mergedHistory(){const m=new Map();(NET.remoteGames||[]).forEach(g=>m.set(gid(g),g));outbox.forEach(g=>{if(!m.has(gid(g)))m.set(gid(g),g);});
+  return [...m.values()].sort((a,b)=>(a.start||0)-(b.start||0));}
+// the online store has no current game yet: the first phone with the code creates it from its own game
+async function ensureState(){
+  if(NET.remoteState!==null||!NET.unlocked||NET.creatingState)return;
+  NET.creatingState=true;const a=NET.api;
+  try{await a.setDoc(a.doc(NET.db,'meta','state'),stateDoc());lsSet(SYNCED_ONCE,true);}catch(e){netFail(e);}finally{NET.creatingState=false;}
+}
+function afterSync(){
+  NET.gamesSynced=NET.remoteGames!==null;
+  NET.stateSynced=!!NET.remoteState;
+  renderNet();ensureState();flushOutbox();
 }
 function renderNet(){
   const chip=$('netChip');if(!chip)return;
@@ -1422,20 +1449,24 @@ function renderNet(){
 window.onlineInit=(api,db,auth)=>{
   NET.api=api;NET.db=db;NET.auth=auth;renderNet();
   api.onSnapshot(api.doc(db,'meta','state'),snap=>{
-    if(snap.metadata.fromCache&&!snap.exists())return;
-    if(!snap.exists()){NET.remoteState=null;maybeMigrate();return;}
-    NET.remoteState=snap.data();NET.stateSynced=true;
-    const keep={history:S.history};LOCAL_ONLY.forEach(k=>keep[k]=S[k]);
-    S=Object.assign(JSON.parse(S0),NET.remoteState,keep);saveLocal();refreshAll();maybeMigrate();
+    if(snap.metadata.fromCache)return;                 // only trust the server's answer
+    if(!snap.exists()){NET.remoteState=null;afterSync();return;}
+    const remote=snap.data();
+    if(!lsGet(SYNCED_ONCE,false)){
+      // this phone's own unfinished/finished game is about to be replaced by the online one: keep it as a game
+      if(S.rounds.length&&gid(S)!==gid(remote)&&S.hiddenStart!==S.start)outboxAdd(snapshot());
+      lsSet(SYNCED_ONCE,true);
+    }
+    NET.remoteState=remote;
+    const keep={};LOCAL_ONLY.forEach(k=>keep[k]=S[k]);
+    S=Object.assign(JSON.parse(S0),remote,keep);S.history=mergedHistory();saveLocal();refreshAll();afterSync();
   },e=>{NET.err='read';renderNet();});
   api.onSnapshot(api.collection(db,'games'),snap=>{
-    if(snap.metadata.fromCache&&snap.empty)return;
-    const list=snap.docs.map(d=>d.data()).sort((a,b)=>(a.start||0)-(b.start||0));
-    NET.remoteGames=list;
-    if(list.length||NET.migrated||!S.history.length){S.history=list;NET.gamesSynced=true;saveLocal();refreshAll();}
-    maybeMigrate();
+    if(snap.metadata.fromCache)return;
+    NET.remoteGames=snap.docs.map(d=>d.data());
+    S.history=mergedHistory();saveLocal();refreshAll();afterSync();
   },e=>{NET.err='read';renderNet();});
-  api.onAuthStateChanged(auth,u=>{NET.unlocked=!!u;if(u)NET.err='';renderNet();maybeMigrate();});
+  api.onAuthStateChanged(auth,u=>{NET.unlocked=!!u;if(u)NET.err='';renderNet();afterSync();});
 };
 // actions that change data need the code
 const WRITE_SEL='.x,#roundDelYes,.gyes,#resetYes,#clearStats,.renok,.dupyes,.dupno,[data-unalias],.gdel,[data-ren]';
@@ -1478,7 +1509,7 @@ if(cfg&&cfg.apiKey&&cfg.apiKey!=='PLAK_HIER'){
     const app=initializeApp(cfg);
     let db;try{db=fs.initializeFirestore(app,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})});}catch(e){db=fs.getFirestore(app);}
     const auth=au.getAuth(app);
-    window.onlineInit({doc:fs.doc,collection:fs.collection,setDoc:fs.setDoc,deleteDoc:fs.deleteDoc,writeBatch:fs.writeBatch,onSnapshot:fs.onSnapshot,
+    window.onlineInit({doc:fs.doc,collection:fs.collection,setDoc:fs.setDoc,deleteDoc:fs.deleteDoc,writeBatch:fs.writeBatch,onSnapshot:(ref,next,err)=>fs.onSnapshot(ref,{includeMetadataChanges:true},next,err),
       onAuthStateChanged:au.onAuthStateChanged,signIn:au.signInWithEmailAndPassword,signOut:au.signOut},db,auth);
   }catch(e){console.warn('online off',e);}
 }
