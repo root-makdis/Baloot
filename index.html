@@ -255,15 +255,32 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 .stabs button[aria-pressed="true"]{background:var(--gold);color:var(--gold-ink)}
 /* player leaderboard */
 .plist{display:flex;flex-direction:column;gap:8px}
-.prow{display:grid;grid-template-columns:32px 1fr auto 52px;grid-template-rows:auto auto;align-items:center;gap:4px 10px;text-align:start;border:1.5px solid var(--line);background:var(--felt-2);border-radius:16px;padding:10px 14px;color:var(--fg)}
+.prow{display:grid;grid-template-columns:32px 1fr auto;grid-template-rows:auto auto;align-items:center;gap:4px 10px;text-align:start;border:1.5px solid var(--line);background:var(--felt-2);border-radius:16px;padding:10px 14px;color:var(--fg)}
 .prow.on{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 22%,transparent)}
 .prow .pm{font-size:1.25rem;text-align:center}
 .prow .rk{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--card);color:var(--muted);font-weight:800;font-size:.85rem}
 .prow .pn{font-weight:800;font-size:1.1rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .prow .pwl{font-weight:800;font-variant-numeric:tabular-nums}
 .prow .pwl .us{color:var(--us)} .prow .pwl .them{color:var(--them)}
+.prow .pinfo{display:flex;flex-direction:column;min-width:0;gap:1px}
+.prow .psub{font-size:.82rem;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
+.prow .psub .us{color:var(--us)} .prow .psub .them{color:var(--them)}
+.prow .ppts{font-weight:900;font-size:1.45rem;text-align:end;font-variant-numeric:tabular-nums;line-height:1.1;display:flex;flex-direction:column;align-items:flex-end}
+.prow .ppts small{font-size:.68rem;font-weight:700;color:var(--muted)}
+.prow .ppts.pos{color:var(--us)} .prow .ppts.neg{color:var(--them)}
+.ptsnote{margin:0;text-align:center;font-weight:800;color:var(--gold);font-size:.9rem;background:color-mix(in srgb,var(--gold) 10%,var(--felt-2));border:1px dashed color-mix(in srgb,var(--gold) 45%,transparent);border-radius:12px;padding:6px 10px}
+.pairlist .pn{white-space:normal;line-height:1.3;font-size:1.02rem}
+.h2h{display:flex;flex-direction:column;gap:6px}
+.h2h .mrow{grid-template-columns:1fr auto 52px}
+.ptable.one .pr{grid-template-columns:1fr 80px}
+.gs.gpair{display:flex;flex-direction:column;gap:2px;font-size:1rem}
+.gs.gpair .gp{display:flex;justify-content:space-between;gap:10px;font-weight:700;color:var(--muted)}
+.gs.gpair .gp>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gs.gpair .gp b{font-variant-numeric:tabular-nums;font-weight:900;color:var(--fg)}
+.gs.gpair .gwin{color:var(--fg)} .gs.gpair .gwin b{color:var(--us)}
+.gs.gpair+div:empty{display:none}
 .prow .ppct{font-weight:900;font-size:1.1rem;text-align:end;font-variant-numeric:tabular-nums}
-.prow .pbar{grid-column:2/5;display:block;height:5px;border-radius:3px;background:color-mix(in srgb,var(--them) 30%,transparent);overflow:hidden}
+.prow .pbar{grid-column:2/4;display:block;height:5px;border-radius:3px;background:color-mix(in srgb,var(--them) 30%,transparent);overflow:hidden}
 .prow .pbar i{display:block;height:100%;background:var(--us);border-radius:3px}
 .pdetail{display:flex;flex-direction:column;gap:12px;background:var(--felt-2);border:1px solid var(--gold);border-radius:20px;padding:14px;scroll-margin-top:12px}
 .phead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -592,14 +609,21 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
     </div>
     <div id="playerStats" hidden style="display:flex;flex-direction:column;gap:14px">
       <div class="dupbox" id="dupBox" hidden></div>
+      <p class="ptsnote">الترتيب بالنقاط: كل ربح = +2، كل خسارة = −1</p>
       <div class="plist" id="plist"></div>
       <div class="pdetail" id="pdetail" hidden></div>
       <div class="aliasbox" id="aliasBox" hidden></div>
       <p class="snote" id="pnote">كل لاعب بتنحسبلو نتيجة فريقو. الإحصائيات بتطلع بس للألعاب يلي انكتبت فيها الأسامي ببداية اللعبة.</p>
     </div>
     <div id="teamStats" style="display:flex;flex-direction:column;gap:16px">
+    <h2 class="sh">ترتيب الفرق</h2>
+    <p class="ptsnote">الفريق = التنين يلي لعبو سوا. الترتيب بالنقاط: كل ربح = +2، كل خسارة = −1</p>
+    <div class="plist pairlist" id="pairList"></div>
+    <div class="pdetail" id="pairDetail" hidden></div>
+    <p class="snote" id="pairNote" hidden></p>
+    <h2 class="sh">كل الألعاب</h2>
     <div class="tiles" id="tiles"></div>
-    <p class="snote">الفوز والخسارة محسوبين لفريق «نحن». عدد الألعاب والمدة والفارق بس للألعاب يلي خلصت، والجولات والمشاريع لكل الجولات يلي انلعبت.</p>
+    <p class="snote">عدد الألعاب والمدة والفارق بس للألعاب يلي خلصت، والجولات والمشاريع لكل الجولات يلي انلعبت.</p>
     <h2 class="sh">المشاريع</h2>
     <div class="ptable" id="projStats"></div>
     <h2 class="sh">آخر الألعاب</h2>
@@ -879,6 +903,10 @@ function mergeName(from,to){S.aliases=S.aliases||{};S.aliasLabel=S.aliasLabel||{
   // anything that pointed at the old name now points at the new one
   Object.keys(S.aliases).forEach(x=>{if(norm(S.aliases[x])===k&&x!==k)S.aliases[x]=S.aliases[k];});persist();}
 const pairKey=(a,b)=>[norm(a),norm(b)].sort().join('|');
+// ---- ranking: points = wins×2 − losses; ties → higher win %, more wins, name ----
+const ptsOf=(w,l)=>w*2-l;
+const signed=n=>'\u2066'+(n>0?'+'+n:n<0?'−'+Math.abs(n):'0')+'\u2069';
+function rankCmp(a,b){return b.points-a.points||b.rate-a.rate||b.wins-a.wins||a.name.localeCompare(b.name);}
 function playerTable(entries){
   const P={};
   entries.forEach(({g})=>{if(!g.players)return;const t=totals(g.rounds);
@@ -893,7 +921,7 @@ function playerTable(entries){
       const mate=pname(g.players[(i+2)%4]);
       if(mate){const mk=norm(mate);const m=p.partners[mk]||(p.partners[mk]={name:mate,done:0,wins:0});if(t.done){m.done++;if(won)m.wins++;}}
     });});
-  return Object.values(P).map(p=>Object.assign(p,{rate:p.done?p.wins/p.done:0})).sort((a,b)=>b.rate-a.rate||b.wins-a.wins||b.games-a.games||a.name.localeCompare(b.name));
+  return Object.values(P).map(p=>Object.assign(p,{rate:p.done?p.wins/p.done:0,points:ptsOf(p.wins,p.losses)})).sort(rankCmp);
 }
 function renderPlayers(entries){
   const list=playerTable(entries), pct=x=>Math.round(x*100)+'%';
@@ -901,9 +929,9 @@ function renderPlayers(entries){
   renderDupes();renderAliases();
   const medal=i=>['🥇','🥈','🥉'][i]||`<span class="rk">${i+1}</span>`;
   $('plist').innerHTML=list.length?list.map((p,i)=>`<button class="prow${statsPlayer===p.id?' on':''}" data-id="${esc(p.id)}">
-      <span class="pm">${medal(i)}</span><span class="pn" dir="auto">${esc(p.name)}</span>
-      <span class="pwl"><b class="us">${p.wins}</b>–<b class="them">${p.losses}</b></span>
-      <span class="ppct">${p.done?pct(p.rate):'–'}</span>
+      <span class="pm">${medal(i)}</span>
+      <span class="pinfo"><span class="pn" dir="auto">${esc(p.name)}</span><span class="psub"><b class="us">${p.wins}</b>–<b class="them">${p.losses}</b> · ${p.done?pct(p.rate):'–'}</span></span>
+      <span class="ppts ${p.points>0?'pos':p.points<0?'neg':''}">${signed(p.points)}<small>نقطة</small></span>
       <i class="pbar"><i style="width:${p.done?Math.round(p.rate*100):0}%"></i></i></button>`).join('')
     :'<div class="empty">ما في لاعبين بهالفترة. اكتبوا الأسامي ببداية اللعبة.</div>';
   const p=list.find(x=>x.id===statsPlayer);
@@ -917,6 +945,7 @@ function renderPlayers(entries){
     ${renaming===p.id?renameEditor(p):`<button class="renbtn" data-ren="${esc(p.id)}">✏️ تعديل الاسم أو دمجو مع اسم تاني</button>`}
     <div class="wlbar" aria-hidden="true"><i class="w" style="flex:${p.wins||0}"></i><i class="l" style="flex:${p.losses||0}"></i>${p.done?'':'<i class="n" style="flex:1"></i>'}</div>
     <div class="tiles">${[
+      tile('النقاط',`<span class="${p.points>0?'us':p.points<0?'them':''}">${signed(p.points)}</span>`),
       tile('ألعاب لعبها',p.games),
       tile('نسبة الفوز',p.done?pct(p.rate):dash),
       tile('فوز',`<span class="us">${p.wins}</span>`),
@@ -935,6 +964,59 @@ function renderPlayers(entries){
       tile('أحسن شريك',best?`${esc(best.name)} <small class="tsub">${best.wins}/${best.done}</small>`:dash,'sm'),
     ].join('')}</div>
     ${partners.length>1?`<div class="partners"><span class="lbl">مع كل شريك</span>${partners.map(m=>`<div class="mrow"><span>${esc(m.name)}</span><b class="us">${m.wins}</b><span>من ${m.done}</span><b>${pct(m.wins/m.done)}</b></div>`).join('')}</div>`:''}`;
+}
+// ---- teams = the two players who actually played together (any seats) ----
+let statsPair=null;
+function pairTable(entries){
+  const T={};let skipped=0;
+  entries.forEach(({g})=>{
+    const ps=g.players||[],names=[0,1,2,3].map(i=>pname(ps[i]));
+    if(names.some(n=>!n)){skipped++;return;}
+    const ids=[0,1,2,3].map(i=>pid(ps[i]));
+    if(ids[0]===ids[2]||ids[1]===ids[3]){skipped++;return;}
+    const t=totals(g.rounds);
+    const key=team=>{const a=team==='A'?[0,2]:[1,3];return a.map(i=>({id:ids[i],name:names[i]})).sort((x,y)=>x.id<y.id?-1:x.id>y.id?1:0);};
+    const side={A:key('A'),B:key('B')};const kid=m=>m[0].id+'|'+m[1].id;const label=m=>m[0].name+' + '+m[1].name;
+    ['A','B'].forEach(team=>{const opp=team==='A'?'B':'A',m=side[team],k=kid(m);
+      const p=T[k]||(T[k]={id:k,name:label(m),games:0,done:0,wins:0,losses:0,pf:0,pa:0,kab:0,kabA:0,fails:0,proj:0,vs:{}});
+      p.name=label(m);p.games++;p.kab+=t.kab[team];p.kabA+=t.kab[opp];p.fails+=t.fail[team];
+      g.rounds.forEach(r=>{if(!r.skip&&r.proj&&r.proj[team])PROJ.forEach(q=>{p.proj+=r.proj[team][q.k]||0;});});
+      if(t.done){p.done++;p.pf+=t[team];p.pa+=t[opp];const won=t[team]>t[opp];won?p.wins++:p.losses++;
+        const ok=kid(side[opp]);const v=p.vs[ok]||(p.vs[ok]={name:label(side[opp]),wins:0,losses:0});v.name=label(side[opp]);won?v.wins++:v.losses++;}
+    });});
+  const list=Object.values(T).map(p=>Object.assign(p,{rate:p.done?p.wins/p.done:0,points:ptsOf(p.wins,p.losses)})).sort(rankCmp);
+  return {list,skipped};
+}
+function renderPairs(entries){
+  const {list,skipped}=pairTable(entries),pct=x=>Math.round(x*100)+'%',dash='–';
+  if(statsPair&&!list.some(p=>p.id===statsPair))statsPair=null;
+  const medal=i=>['🥇','🥈','🥉'][i]||`<span class="rk">${i+1}</span>`;
+  $('pairList').innerHTML=list.length?list.map((p,i)=>`<button class="prow${statsPair===p.id?' on':''}" data-pair="${esc(p.id)}">
+      <span class="pm">${medal(i)}</span>
+      <span class="pinfo"><span class="pn" dir="auto">${esc(p.name)}</span><span class="psub"><b class="us">${p.wins}</b>–<b class="them">${p.losses}</b> · ${p.done?pct(p.rate):'–'}</span></span>
+      <span class="ppts ${p.points>0?'pos':p.points<0?'neg':''}">${signed(p.points)}<small>نقطة</small></span>
+      <i class="pbar"><i style="width:${p.done?Math.round(p.rate*100):0}%"></i></i></button>`).join('')
+    :'<div class="empty">ما في فرق بهالفترة. اكتبوا أسامي الأربعة ببداية اللعبة.</div>';
+  $('pairNote').hidden=!skipped;$('pairNote').textContent=skipped?`${skipped} ${skipped===1?'لعبة ما انحسبت':'ألعاب ما انحسبت'} للفرق لأنو مش كل الأسامي مكتوبة.`:'';
+  const p=list.find(x=>x.id===statsPair);
+  $('pairDetail').hidden=!p;if(!p)return;
+  const tile=(l,v,cls='')=>`<div class="tile"><small>${l}</small><b class="${cls}">${v}</b></div>`;
+  const vs=Object.values(p.vs).sort((a,b)=>(b.wins+b.losses)-(a.wins+a.losses)||b.wins-a.wins);
+  const margin=p.done?Math.round((p.pf-p.pa)/p.done*10)/10:null;
+  $('pairDetail').innerHTML=`<div class="phead"><b>${esc(p.name)}</b><span>${p.done?pct(p.rate)+' فوز':'ما خلّصو ولا لعبة'}</span></div>
+    <div class="wlbar" aria-hidden="true"><i class="w" style="flex:${p.wins||0}"></i><i class="l" style="flex:${p.losses||0}"></i>${p.done?'':'<i class="n" style="flex:1"></i>'}</div>
+    <div class="tiles">${[
+      tile('النقاط',`<span class="${p.points>0?'us':p.points<0?'them':''}">${signed(p.points)}</span>`),
+      tile('ألعاب لعبوها سوا',p.games),
+      tile('فوز',`<span class="us">${p.wins}</span>`),
+      tile('خسارة',`<span class="them">${p.losses}</span>`),
+      tile('نسبة الفوز',p.done?pct(p.rate):dash),
+      tile('متوسط الفرق باللعبة',margin==null?dash:'\u2066'+(margin>0?'+':'')+fmt(margin)+'\u2069'),
+      tile('كبوت (عملو / عليهن)',`<span class="us">${p.kab}</span> / <span class="them">${p.kabA}</span>`,'sm'),
+      tile('نامت',`<span class="them">${p.fails}</span>`),
+      tile('مشاريع',p.proj),
+    ].join('')}</div>
+    ${vs.length?`<div class="h2h"><span class="lbl">وجهاً لوجه</span>${vs.map(v=>`<div class="mrow"><span>ضد ${esc(v.name)}</span><b><span class="us">${v.wins}</span>–<span class="them">${v.losses}</span></b><b>${pct(v.wins/(v.wins+v.losses))}</b></div>`).join('')}</div>`:''}`;
 }
 // all-time list of players (ignores the day filter) for merging
 const allPlayers=()=>playerTable(allGames().map(g=>({g})));
@@ -994,6 +1076,7 @@ function renderStats(){
   $('tabTeams').setAttribute('aria-pressed',statsTab==='teams');$('tabPlayers').setAttribute('aria-pressed',statsTab==='players');
   $('teamStats').hidden=statsTab!=='teams';$('playerStats').hidden=statsTab!=='players';
   renderPlayers(entries);
+  renderPairs(entries);
   const games=entries.map(x=>x.g), fin=games.map(g=>({g,t:totals(g.rounds)})).filter(x=>x.t.done);
   const wins=fin.filter(x=>x.t.A>x.t.B).length, losses=fin.length-wins;
   const durs=fin.map(x=>gameDur(x.g));
@@ -1004,34 +1087,34 @@ function renderStats(){
   const pc={A:{},B:{}};
   games.forEach(g=>g.rounds.forEach(r=>{if(r.skip||!r.proj)return;['A','B'].forEach(t=>PROJ.forEach(p=>{pc[t][p.k]=(pc[t][p.k]||0)+(r.proj[t]&&r.proj[t][p.k]||0);}));}));
   const ptot=t=>PROJ.reduce((a,p)=>a+(pc[t][p.k]||0),0);
-  $('projStats').innerHTML=`<div class="pr ph"><span>المشروع</span><span class="us">نحن</span><span class="them">هنن</span></div>`+
-    PROJ.map(p=>`<div class="pr" data-k="${p.k}"><span>${p.ar}</span><b class="us">${pc.A[p.k]||0}</b><b class="them">${pc.B[p.k]||0}</b></div>`).join('')+
-    `<div class="pr pt"><span>المجموع</span><b class="us">${ptot('A')}</b><b class="them">${ptot('B')}</b></div>`;
+  $('projStats').classList.add('one');
+  $('projStats').innerHTML=`<div class="pr ph"><span>المشروع</span><span>العدد</span></div>`+
+    PROJ.map(p=>`<div class="pr" data-k="${p.k}"><span>${p.ar}</span><b>${(pc.A[p.k]||0)+(pc.B[p.k]||0)}</b></div>`).join('')+
+    `<div class="pr pt"><span>المجموع</span><b>${ptot('A')+ptot('B')}</b></div>`;
   const dash='–';
   const tile=(l,v,cls='')=>`<div class="tile"><small>${l}</small><b class="${cls}">${v}</b></div>`;
   const pair=(a,b)=>`<span class="us">${a}</span> / <span class="them">${b}</span>`;
   $('tiles').innerHTML=[
     tile('عدد الألعاب',fin.length),
-    tile('نسبة الفوز',fin.length?Math.round(wins/fin.length*100)+'%':dash),
-    tile('فوز',`<span class="us">${wins}</span>`),
-    tile('خسارة',`<span class="them">${losses}</span>`),
+    tile('عدد الفرق',pairTable(entries).list.length),
     tile('أطول لعبة',durs.length?fmtDur(Math.max(...durs)):dash,'sm'),
     tile('أسرع لعبة',durs.length?fmtDur(Math.min(...durs)):dash,'sm'),
     tile('متوسط المدة',durs.length?fmtDur(durs.reduce((a,b)=>a+b,0)/durs.length):dash,'sm'),
     tile('أكبر فارق',margin==null?dash:fmt(margin)),
     tile('عدد الجولات',sum.played),
-    tile('كبوت (نحن / هنن)',pair(sum.kab.A,sum.kab.B),'sm'),
-    tile('نامت (نحن / هنن)',pair(sum.fail.A,sum.fail.B),'sm'),
+    tile('كبوت',`<span style="color:var(--gold)">${sum.kab.A+sum.kab.B}</span>`),
+    tile('نامت',`<span class="them">${sum.fail.A+sum.fail.B}</span>`),
     tile('Skip',`<span style="color:var(--skip)">${sum.skip}</span>`),
   ].join('');
   const list=entries.slice().reverse();
   $('glist').innerHTML=list.length?list.map(({g,key})=>{
     const t=totals(g.rounds);
-    const tag=!t.done?(g.current?`<span class="gtag open">عم تنلعب${REMOTE_TABLES&&Object.keys(REMOTE_TABLES).length>1?' · '+tableName(g.table):''}</span>`:'<span class="gtag open">ما خلصت</span>'):t.A>t.B?'<span class="gtag win">ربحنا</span>':'<span class="gtag loss">خسرنا</span>';
+    const pn=[0,1,2,3].map(i=>pname((g.players||[])[i])),named=pn.every(Boolean);
+    const tag=!t.done?(g.current?`<span class="gtag open">عم تنلعب${REMOTE_TABLES&&Object.keys(REMOTE_TABLES).length>1?' · '+tableName(g.table):''}</span>`:'<span class="gtag open">ما خلصت</span>'):named?'<span class="gtag win">خلصت</span>':t.A>t.B?'<span class="gtag win">ربحنا</span>':'<span class="gtag loss">خسرنا</span>';
     const ctag=g.clan?`<span class="gclan">${esc(clanName(g.clan))}</span>`:'';
-    const names=(g.players&&g.players.some(Boolean)?` · ${esc(g.players.map((p,i)=>pname(p)||SEATS[i]).join('، '))}`:'')+(g.namesUnsure?' · ⚠ الأسامي يمكن مش دقيقة':'');
+    const names=named?(g.namesUnsure?' · ⚠ الأسامي يمكن مش دقيقة':''):(g.players&&g.players.some(Boolean)?` · ${esc(g.players.map((p,i)=>pname(p)||SEATS[i]).join('، '))}`:'')+(g.namesUnsure?' · ⚠ الأسامي يمكن مش دقيقة':'');
     const del=pendingDel===key?`<div class="gconfirm"><span>تحذف هاللعبة من الإحصائيات؟</span><button class="gyes" data-key="${key}">إي، احذف</button><button class="gno">لا</button></div>`:'';
-    return `<div class="gitem${del?' asking':''}" data-key="${key}"><div class="gmain"><div class="gs"><span class="us">نحن ${fmt(t.A)}</span> – <span class="them">${fmt(t.B)} هنن</span>${ctag}</div><small>${fmtDate(g.start)} · ${fmtDur(gameDur(g))}${names}</small></div>${tag}<button class="gdel" data-key="${key}" aria-label="احذف اللعبة">🗑</button>${del}</div>`;
+    return `<div class="gitem${del?' asking':''}" data-key="${key}"><div class="gmain">${named?`<div class="gs gpair"><span class="gp${t.done&&t.A>t.B?' gwin':''}"><span>${t.done&&t.A>t.B?'🏆 ':''}${esc(pn[0]+' + '+pn[2])}</span><b>${fmt(t.A)}</b></span><span class="gp${t.done&&t.B>t.A?' gwin':''}"><span>${t.done&&t.B>t.A?'🏆 ':''}${esc(pn[1]+' + '+pn[3])}</span><b>${fmt(t.B)}</b></span></div><div>${ctag}</div>`:`<div class="gs"><span class="us">نحن ${fmt(t.A)}</span> – <span class="them">${fmt(t.B)} هنن</span>${ctag}</div>`}<small>${fmtDate(g.start)} · ${fmtDur(gameDur(g))}${names}</small></div>${tag}<button class="gdel" data-key="${key}" aria-label="احذف اللعبة">🗑</button>${del}</div>`;
   }).join(''):'<div class="empty">ما في ألعاب لسا.</div>';
   $('clearStats').hidden=false;$('clearStats2').hidden=true;
 }
@@ -1359,9 +1442,11 @@ document.querySelectorAll('.closeSettings').forEach(b=>b.addEventListener('click
 applySkin();
 document.querySelectorAll('.openStats').forEach(b=>b.addEventListener('click',()=>{if(S.session){statsClan=S.session.clan;statsDay=String(S.session.id);}view='stats';render();window.scrollTo({top:0});}));
 $('closeStats').onclick=()=>{view='game';render();window.scrollTo({top:0});};
-$('clanFilter').addEventListener('click',e=>{const b=e.target.closest('[data-clan]');if(!b)return;statsClan=b.dataset.clan;statsDay='all';statsPlayer=null;pendingDel=null;renderStats();});
+$('clanFilter').addEventListener('click',e=>{const b=e.target.closest('[data-clan]');if(!b)return;statsClan=b.dataset.clan;statsDay='all';statsPlayer=null;statsPair=null;pendingDel=null;renderStats();});
 $('dayFolders').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;statsDay=b.dataset.day;pendingDel=null;renderStats();});
 $('tabTeams').onclick=()=>{statsTab='teams';renderStats();};
+$('pairList').addEventListener('click',e=>{const b=e.target.closest('[data-pair]');if(!b)return;statsPair=statsPair===b.dataset.pair?null:b.dataset.pair;renderStats();
+  if(statsPair)setTimeout(()=>{try{$('pairDetail').scrollIntoView({behavior:'smooth',block:'start'});}catch(err){}},30);});
 $('tabPlayers').onclick=()=>{statsTab='players';renderStats();};
 $('pdetail').addEventListener('click',e=>{
   const r=e.target.closest('[data-ren]');if(r){renaming=r.dataset.ren;renameVal=(allPlayers().find(x=>x.id===renaming)||{}).name||'';try{fillKnownNames();}catch(err){}renderStats();setTimeout(()=>{const i=$('renInput');if(i){i.focus();i.select();}},20);return;}
