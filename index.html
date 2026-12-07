@@ -688,6 +688,7 @@ const r10=a=>Math.floor(a/10)+(a%10>=7?1:0);
 const projSum=c=>PROJ.reduce((s,p)=>s+(c[p.k]||0)*p.v,0);
 
 const TIE_RULE_FROM=1796641541000; // 81–81 rule live since this moment
+const TIE2_FROM=1796643538000; // tie with projects: the buyer passes when he has at least as many cards
 function scoreRound(r){
   if(r.skip) return {A:0,B:0,status:'skip'};
   const pA=projSum(r.proj.A), pB=projSum(r.proj.B);
@@ -708,8 +709,12 @@ function scoreRound(r){
   const pj={A:pA,B:pB};
   // exact 81–81 with no projects on either side is a normal result (8–8), any other tie the buyer fails
   // the 81–81 rule only applies to rounds played from its introduction on; older rounds keep their original result
-  const cleanTie=pA===0&&pB===0&&ab[buyer]===ab[opp]&&(!r.t||r.t>=TIE_RULE_FROM);
-  if(ab[buyer]+pj[buyer] > ab[opp]+pj[opp] || cleanTie){
+  const tie=ab[buyer]+pj[buyer]===ab[opp]+pj[opp];
+  let tieOk;
+  if(!r.t||r.t>=TIE2_FROM)tieOk=tie&&ab[buyer]>=ab[opp];            // tie: the team with more (or equal) cards decides
+  else if(r.t>=TIE_RULE_FROM)tieOk=tie&&pA===0&&pB===0;               // 81–81 rule (short period)
+  else tieOk=false;                                                    // older rounds: any tie = نامت
+  if(ab[buyer]+pj[buyer] > ab[opp]+pj[opp] || tieOk){
     // team with most cards is rounded, the other team gets the rest of 16
     const hi=ab.A>=ab.B?'A':'B', lo=hi==='A'?'B':'A', pts={};
     pts[hi]=r10(ab[hi]); pts[lo]=16-pts[hi];
