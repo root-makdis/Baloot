@@ -428,6 +428,20 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .clans button[aria-pressed="true"]{background:var(--gold);color:var(--gold-ink)}
 .endsess2{border:1.5px solid var(--gold-ink);background:transparent;color:var(--gold-ink);border-radius:12px;padding:8px;font-weight:800}
 .gclan{display:inline-block;border-radius:6px;padding:0 6px;margin-inline-start:6px;font-size:.78rem;font-weight:800;background:color-mix(in srgb,var(--gold) 18%,transparent);color:var(--gold)}
+/* full team names: wrap nicely instead of cutting off */
+.team .tn{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.2;font-size:clamp(.95rem,4.6vw,1.2rem)!important;text-align:center}
+.team .tn.pair{display:flex;flex-direction:column;align-items:center;gap:1px}
+.team .tn.pair span{display:block;max-width:100%;overflow-wrap:anywhere}
+.team .tn.pair i{font-style:normal;font-size:.75em;font-weight:700;opacity:.65;line-height:1}
+.team.named .players{display:none}
+#buyA,#buyB,#kabA,#kabB,#abForSeg button,.res2 span,.pcol .ph,#colhead span{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;text-wrap:balance;line-height:1.25}
+#buyA,#buyB,#kabA,#kabB{font-size:clamp(.9rem,4.2vw,1.1rem)!important;min-height:56px;padding:8px 6px}
+#abForSeg button{font-size:clamp(.85rem,4vw,1.05rem)!important;padding:8px 6px}
+.res2 span{font-size:.88rem!important}
+.pcol .ph{font-size:.88rem!important;min-height:2.4em;display:flex;align-items:center;justify-content:center;text-align:center}
+#colhead{align-items:end}
+#colhead span{max-width:none!important;font-size:.72rem!important;text-align:center}
+.contbtn small,.contbtn .cscore{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;text-wrap:balance}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-width:380px){.score{font-size:3rem}.ab .pm{width:44px;height:44px}}
 </style>
@@ -905,7 +919,10 @@ function render(){
   $('roundNo').textContent='الجولة '+(S.rounds.length+1);
   // players + dealer
   try{const LA=nm('A'),LB=nm('B');
-    document.querySelector('#tA .tn').textContent=LA;document.querySelector('#tB .tn').textContent=LB;
+    const two=t=>{const P=S.players||[];const n=(t==='A'?[0,2]:[1,3]).map(i=>resolveName(P[i]||'').trim());return n.every(Boolean)?n:null;};
+    [['A','#tA','plA'],['B','#tB','plB']].forEach(([t,sel,pl])=>{const el=document.querySelector(sel+' .tn'),n=two(t);
+      if(n){el.innerHTML=`<span>${esc(n[0])}</span><i>و</i><span>${esc(n[1])}</span>`;el.classList.add('pair');}else{el.textContent=nm(t);el.classList.remove('pair');}
+      document.querySelector(sel).classList.toggle('named',!!n);});
     $('buyA').textContent=LA;$('buyB').textContent=LB;$('kabA').textContent=LA;$('kabB').textContent=LB;
     const r2=document.querySelectorAll('.res2 span');if(r2.length>1){r2[0].textContent=LA;r2[1].textContent=LB;}
     const ch=document.querySelectorAll('#colhead span');if(ch.length>3){ch[2].textContent=LA;ch[3].textContent=LB;}
