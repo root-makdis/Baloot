@@ -532,6 +532,36 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .dtag.fail{background:rgba(255,123,107,.2);color:var(--bad)}
 .gdnote,.gdinfo{margin:0;font-size:.8rem;color:var(--muted);font-weight:700}
 @media (prefers-reduced-motion:reduce){.gdetail.anim{animation:none}}
+/* ===== v38: calmer game header, footer, offline banner, dealer stack ===== */
+:root{--fs-title:clamp(2.1rem,9vw,2.7rem);--fs-h:1.2rem;--fs-body:1rem;--fs-label:.9rem;--fs-small:.8rem;--sp-1:6px;--sp-2:10px;--sp-3:14px;--sp-4:18px;--r-card:22px}
+.wrap{gap:var(--sp-4)!important}
+#game>.top{gap:2px;padding-block:var(--sp-2) 0}
+#game>.top .suits{font-size:.8rem;letter-spacing:.6em;opacity:.6;margin-bottom:-2px}
+#game>.top h1{font-size:var(--fs-title)!important;line-height:1.45}
+#game>.top .top-row{margin-top:0;min-height:0}
+#game>.top .top-row:not(:has(:not([hidden]))){display:none}
+.offline{background:color-mix(in srgb,var(--bad) 18%,var(--felt-2));border:1px solid var(--bad);color:var(--fg);border-radius:14px;padding:8px 12px;font-weight:800;font-size:var(--fs-label);text-align:center}
+.tablelbl{align-self:center;margin-bottom:calc(-1*var(--sp-2));border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);color:var(--gold);background:color-mix(in srgb,var(--gold) 10%,transparent);border-radius:999px;padding:2px 14px;font-weight:800;font-size:var(--fs-small)}
+.gamefoot{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);padding-top:var(--sp-1)}
+.footbtn{border:1px solid var(--line);background:color-mix(in srgb,var(--felt-2) 80%,transparent);color:var(--fg);border-radius:16px;padding:12px;font-weight:800;font-size:var(--fs-body);display:flex;align-items:center;justify-content:center;gap:8px}
+.lockinfo{grid-column:1/-1;justify-self:center;color:var(--ok);font-weight:700;font-size:var(--fs-small)}
+:root[data-skin] .footbtn{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+/* consistent type + spacing */
+.panel,.dealer{padding:var(--sp-4)!important;gap:var(--sp-3)!important}
+.panel-head h2,.hist-head h2,.sh{font-size:var(--fs-h)!important}
+.lbl{font-size:var(--fs-label)!important}
+.block{padding:var(--sp-3)!important;gap:var(--sp-2)!important}
+.dealer-line{font-size:1.05rem!important}
+.dealer-line b{font-size:1.2rem!important}
+.left,.seat small,.snote{font-size:var(--fs-small)!important}
+/* dealer card stack */
+#miniTable{position:relative}
+.dstack{position:absolute;left:0;top:0;width:21px;height:28px;pointer-events:none;z-index:2;transition:transform .9s cubic-bezier(.3,.9,.25,1);will-change:transform}
+.dstack i{position:absolute;inset:0;border-radius:5px;background:linear-gradient(135deg,#fffaf0,#e9dcc0);border:1px solid rgba(0,0,0,.25);box-shadow:0 2px 4px rgba(0,0,0,.35)}
+.dstack i:nth-child(1){transform:translate(-3px,3px) rotate(-8deg)}
+.dstack i:nth-child(2){transform:translate(-1px,1px) rotate(-3deg)}
+.dstack i:nth-child(3){background:repeating-linear-gradient(45deg,#a3172b 0 4px,#c81d2c 4px 8px);border:2px solid #fffaf0}
+@media (prefers-reduced-motion:reduce){.dstack{transition:none}}
 </style>
 <canvas id="scene" aria-hidden="true"></canvas>
 <div class="stickybar" id="stickyBar" aria-hidden="true"><span class="sa" id="sbA"></span><b class="sx" id="sbX"></b><span class="sb" id="sbB"></span></div>
@@ -588,15 +618,14 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
     <span class="suits" aria-hidden="true">♠ <i>♥</i> ♣ <i>♦</i></span>
     <h1>بلوط حي السريان</h1>
     <div class="top-row">
-      <span class="goal">اللعب لـ <span class="num">106</span></span>
       <span class="tables" id="tableBar" hidden></span>
       <span class="testbadge" id="testBadge" hidden>🧪 تجربة · ما بتنحسب</span>
       <button class="netchip" id="netChip" hidden></button>
-      <button class="statsbtn openStats"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="2" y="10" width="4" height="8" rx="1" fill="currentColor"/><rect x="8" y="5" width="4" height="13" rx="1" fill="currentColor"/><rect x="14" y="2" width="4" height="16" rx="1" fill="currentColor"/></svg>الإحصائيات</button>
-      <button class="gearbtn openSettings" aria-label="الإعدادات"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4L10.7 6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.3 2.5h4l.3-2.5a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
     </div>
   </header>
 
+  <div class="offline" id="offBanner" role="status" hidden>⚠️ ما في إنترنت · الجولات بتنحفظ لما يرجع</div>
+  <div class="tablelbl" id="tableLbl" hidden></div>
   <section class="board" aria-label="النتيجة">
     <div class="team us" id="tA">
       <span class="tn">نحن</span>
@@ -708,6 +737,11 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
     <div class="rlist" id="rows"></div>
     <div class="empty" id="empty">ما في جولات لسا. عبّي الجولة الأولى فوق.</div>
   </section>
+  <nav class="gamefoot" aria-label="المزيد">
+    <button class="footbtn openStats"><span aria-hidden="true">📊</span> الإحصائيات</button>
+    <button class="footbtn openSettings"><span aria-hidden="true">⚙️</span> الإعدادات</button>
+    <span class="lockinfo" id="lockInfo" hidden>🔓 مفتوح بالكود</span>
+  </nav>
   </div>
 
   <datalist id="knownNames"></datalist>
@@ -1017,6 +1051,7 @@ function render(){
   $('dealerName').textContent=pName(d);$('dealerSeat').textContent=`(${SEATS[d]})`;
   $('miniTable').innerHTML=[0,1,2,3].map(i=>`<div class="seat ${seatTeam(i)}${i===d?' deal':''}" data-s="${i}"><span class="pname">${esc(pName(i))}</span></div>`).join('')+`<div class="felt">الجولة ${S.rounds.length+1}</div>`;
   const showSetup=atSetup||!S.started;const other=view!=='game';$('setup').hidden=!showSetup||other;$('game').hidden=showSetup||other;try{drawContinue();drawCancel();}catch(e){}$('stats').hidden=view!=='stats';$('settings').hidden=view!=='settings';
+  try{if(!$('game').hidden&&!$('dealerBox').hidden)placeDealerStack(d);}catch(e){}
   if(view==='settings')renderSkins();
   if(view==='stats')renderStats();
   buildProjs();preview();
@@ -1932,10 +1967,14 @@ function drawTables(){
   if(!NET.api){bar.hidden=true;try{$('tableBar2').hidden=true;}catch(e){}$('setupTable').textContent='';return;}
   const RT=REMOTE_TABLES||{};const ids=TABLE_IDS.filter(t=>RT[t]||t===TABLE||t==='t1');
   const next=TABLE_IDS.find(t=>!ids.includes(t));
-  bar.hidden=false;const bar2=$('tableBar2');
+  bar.hidden=true;const bar2=$('tableBar2');
   bar.innerHTML=ids.map(t=>`<button data-table="${t}" aria-pressed="${t===TABLE}">${tableName(t)}</button>`).join('')+(next?`<button class="add" data-table="${next}" aria-label="طاولة جديدة">+</button>`:'');
   if(bar2){bar2.hidden=false;bar2.innerHTML=bar.innerHTML;}
   $('setupTable').textContent=ids.length>1||TABLE!=='t1'?tableName(TABLE):'';
+  // small label near the scoreboard when more than one table has a running game
+  try{const running=TABLE_IDS.filter(t=>{const g=t===TABLE?S:RT[t];return g&&g.start&&g.rounds&&g.rounds.length>0&&!totals(g.rounds).done;});
+    const lbl=$('tableLbl');const show=running.length>1||(running.length&&TABLE!=='t1'&&!running.includes('t1')&&running.some(t=>t!==TABLE));
+    lbl.hidden=!(running.length>1);lbl.textContent=tableName(TABLE);}catch(e){}
 }
 function switchTable(tid){
   if(!TABLE_IDS.includes(tid)||tid===TABLE)return;
@@ -1946,10 +1985,44 @@ function switchTable(tid){
   toast('هلق عم تسجّل على '+tableName(tid));window.scrollTo({top:0});
 }
 ['tableBar','tableBar2'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('[data-table]');if(!b)return;switchTable(b.dataset.table);}));
+// ---- dealer card stack: slides and turns to the seat of whoever deals now ----
+let DSTACK={key:null,idx:null};
+function placeDealerStack(d){
+  const mt=$('miniTable');if(!mt||mt.offsetParent===null&&!mt.getClientRects().length)return;
+  const key=TABLE+'|'+S.start;
+  const el=document.createElement('div');el.className='dstack';el.setAttribute('aria-hidden','true');el.innerHTML='<i></i><i></i><i></i>';
+  mt.appendChild(el);
+  const pos=i=>{const seat=mt.querySelector(`.seat[data-s="${i}"] .pname`)||mt.querySelector(`.seat[data-s="${i}"]`);const felt=mt.querySelector('.felt');
+    if(!seat||!felt)return null;const r=mt.getBoundingClientRect(),a=seat.getBoundingClientRect(),f=felt.getBoundingClientRect();
+        const sx=a.left+a.width/2,sy=a.top+a.height/2,fx=f.left+f.width/2,fy=f.top+f.height/2;
+    // on the inside edge of the table, on the dealer's side
+    const dx=sx-fx,dy=sy-fy;let x=fx,y=fy;
+    if(Math.abs(dx)>Math.abs(dy))x=fx+Math.sign(dx)*(f.width/2+2);else{y=fy+Math.sign(dy)*(f.height/2-17);x=fx-Math.sign(dy)*(f.width/2-17);}
+    return {x:x-r.left,y:y-r.top,rot:[0,-90,180,90][i]};};
+  const to=pos(d);if(!to)return;
+  const from=(DSTACK.key===key&&DSTACK.idx!==null&&DSTACK.idx!==d&&!reducedMotion())?pos(DSTACK.idx):null;
+  const set=(p)=>{el.style.transform=`translate(${p.x}px,${p.y}px) translate(-50%,-50%) rotate(${p.rot}deg)`;};
+  if(from){el.style.transition='none';set(from);el.getBoundingClientRect();
+    // rotate the shortest way
+    let r=to.rot;while(r-from.rot>180)r-=360;while(from.rot-r>180)r+=360;
+    requestAnimationFrame(()=>{el.style.transition='';set({x:to.x,y:to.y,rot:r});});}
+  else{el.style.transition='none';set(to);el.getBoundingClientRect();el.style.transition='';}
+  DSTACK={key,idx:d};
+}
+function reducedMotion(){try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}}
+addEventListener('resize',()=>{try{if(!$('dealerBox').hidden)placeDealerStack(dealerIdx());}catch(e){}});
+function drawNetState(){
+  try{const off=(typeof navigator!=='undefined'&&navigator.onLine===false)||NET.err==='read';
+    $('offBanner').hidden=!(NET.api&&off)&&!(navigator.onLine===false);
+    $('lockInfo').hidden=!(NET.api&&NET.unlocked);}catch(e){}
+}
+addEventListener('online',()=>{try{drawNetState();}catch(e){}});
+addEventListener('offline',()=>{try{drawNetState();}catch(e){}});
 function renderNet(){
   const chip=$('netChip');if(!chip)return;
+  try{drawNetState();}catch(e){}
   if(!NET.api){chip.hidden=true;$('netText').textContent='الأونلاين مش مشغّل لهلق. البيانات محفوظة على هالموبايل بس.';$('netLogin').hidden=true;$('netOut').hidden=true;return;}
-  chip.hidden=false;
+  chip.hidden=true;
   chip.textContent=NET.unlocked?'🟢 أونلاين':'🔒 بلا كود';
   $('netText').textContent=NET.unlocked?'هالموبايل مفتوح بالكود: فيك تسجّل وتمسح وتعدّل، وكل شي بيبيّن عند الكل.':'كل حدا معو الرابط فيه يلعب ويسجّل جولات وألعاب جديدة. لتمسح أو تعدّل شي، حط الكود:';
   const why={auth:'الكود غلط. جرّب كمان مرة:',off:'تسجيل الدخول بالإيميل مش مشغّل بـ Firebase (Authentication ← Sign-in method ← Email/Password).',net:'ما في إنترنت أو Firebase مش عم يرد. جرّب بعدين.',many:'جرّبت كتير. استنى شوي وجرّب كمان مرة.',domain:'هالموقع مش مسموح بـ Firebase (Authentication ← Settings ← Authorized domains).'};
