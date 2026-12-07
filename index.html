@@ -495,6 +495,43 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .stickybar .sb{color:var(--them);text-align:right}
 .stickybar .sx{flex:none;color:var(--fg);font-size:1.15rem;font-variant-numeric:tabular-nums;direction:ltr;padding:2px 10px;border-radius:10px;background:var(--card)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.gitem .gmain[data-open]{cursor:pointer;border-radius:10px}
+.gitem .gmain[data-open]:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.gmore{display:block;margin-top:4px;font-size:.8rem;font-weight:800;color:var(--gold)}
+.gitem.open{border-color:color-mix(in srgb,var(--gold) 55%,transparent)}
+.gdetail{flex-basis:100%;min-width:0;display:flex;flex-direction:column;gap:10px;margin-top:8px;padding-top:10px;border-top:1px dashed var(--line)}
+.gdetail.anim{animation:gdIn .28s ease-out}
+@keyframes gdIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.gdhead{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+.gdteam{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;min-width:0;background:color-mix(in srgb,var(--card) 70%,transparent);border:1px solid var(--line);border-radius:12px;padding:8px 6px}
+.gdteam span{font-weight:800;font-size:.9rem;overflow-wrap:anywhere;text-wrap:balance;line-height:1.25}
+.gdteam b{font-size:1.6rem;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.gdteam.us span,.gdteam.us b{color:var(--us)} .gdteam.them span,.gdteam.them b{color:var(--them)}
+.gdteam.win{border-color:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 30%,transparent)}
+.gdvs{font-size:.75rem;font-weight:800;color:var(--muted)}
+.gdscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.gdt,.gdr{width:100%;border-collapse:collapse;font-size:.85rem}
+.gdt th,.gdt td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle;overflow-wrap:anywhere}
+.gdt tbody th{text-align:start;color:var(--muted);font-weight:700;white-space:nowrap}
+.gdt thead th{font-weight:800;font-size:.8rem;text-wrap:balance;line-height:1.25}
+.gdt .us,.gdr .us{color:var(--us)} .gdt .them,.gdr .them{color:var(--them)}
+.gdt td small{color:var(--muted);font-weight:700}
+.gdh{margin:4px 0 0;font-size:1rem;font-weight:800}
+.gdh small{display:block;font-size:.75rem;color:var(--muted);font-weight:700;margin-top:2px}
+.gdr{font-size:.75rem}
+.gdr th,.gdr td{padding:5px 3px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+.gdr thead th{color:var(--muted);font-weight:700;font-size:.72rem}
+.gdr tbody tr:nth-child(even){background:color-mix(in srgb,var(--card) 45%,transparent)}
+.gdr .num{font-variant-numeric:tabular-nums;font-weight:800}
+.gdr .tot{color:var(--fg);font-weight:900}
+.gdr .prj{white-space:normal;max-width:6.5em;font-size:.7rem;line-height:1.25;color:var(--muted)}
+.gdr .buyer{font-weight:800;white-space:normal;max-width:6em;line-height:1.2}
+.gdr tr.rsk td{color:var(--skip)}
+.dtag{display:inline-block;margin-inline-start:4px;border-radius:5px;padding:0 4px;font-size:.65rem;font-weight:800}
+.dtag.kab{background:color-mix(in srgb,var(--gold) 22%,transparent);color:var(--gold)}
+.dtag.fail{background:rgba(255,123,107,.2);color:var(--bad)}
+.gdnote,.gdinfo{margin:0;font-size:.8rem;color:var(--muted);font-weight:700}
+@media (prefers-reduced-motion:reduce){.gdetail.anim{animation:none}}
 </style>
 <canvas id="scene" aria-hidden="true"></canvas>
 <div class="stickybar" id="stickyBar" aria-hidden="true"><span class="sa" id="sbA"></span><b class="sx" id="sbX"></b><span class="sb" id="sbB"></span></div>
@@ -717,11 +754,6 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
     <div class="plist pairlist" id="pairList"></div>
     <div class="pdetail" id="pairDetail" hidden></div>
     <p class="snote" id="pairNote" hidden></p>
-    <h2 class="sh">كل الألعاب</h2>
-    <div class="tiles" id="tiles"></div>
-    <p class="snote">عدد الألعاب والمدة والفارق بس للألعاب يلي خلصت، والجولات والمشاريع لكل الجولات يلي انلعبت.</p>
-    <h2 class="sh">المشاريع</h2>
-    <div class="ptable" id="projStats"></div>
     <h2 class="sh">آخر الألعاب</h2>
     <div class="glist" id="glist"></div>
     </div>
@@ -1187,6 +1219,45 @@ function renderDays(all){
   const chip=(k,label,n)=>`<button class="day${statsDay===k?' on':''}" data-day="${esc(k)}">${icon}<span>${esc(label)}</span><em>${n}</em></button>`;
   $('dayFolders').innerHTML=chip('all','كل السهرات',inClan.length)+sess.map(x=>chip(String(x.id),sessLabel(x),counts[String(x.id)])).join('')+(counts.none?chip('none','بلا سهرة',counts.none):'');
 }
+// ---- one game in detail (آخر الألعاب) ----
+let openGame=null, openAnim=false;
+function projText(c){const L=PROJ.filter(p=>c&&c[p.k]).map(p=>p.ar+(c[p.k]>1?' ×'+c[p.k]:''));return L.length?L.join('، '):'–';}
+function projShort(c){const L=PROJ.filter(p=>c&&c[p.k]).map(p=>(c[p.k]>1?c[p.k]+'×':'')+p.ar);return L.join(' ');}
+function gameDetail(g,key){
+  const P=g.players||[],pn=[0,1,2,3].map(i=>pname(P[i])),named=pn.every(Boolean);
+  const L={A:named?pn[0]+' و '+pn[2]:'نحن',B:named?pn[1]+' و '+pn[3]:'هنن'};
+  const st={A:{buy:0,fail:0,kab:0,proj:{},pp:0},B:{buy:0,fail:0,kab:0,proj:{},pp:0}};let skip=0,run={A:0,B:0};const rows=[];
+  (g.rounds||[]).forEach((r,i)=>{const sc=scoreRound(r);
+    if(sc.status==='skip'){skip++;rows.push({i,skip:true,run:{A:run.A,B:run.B}});return;}
+    st[r.buyer].buy++;if(sc.status==='fail')st[r.buyer].fail++;if(sc.status==='kab')st[r.kabTeam].kab++;
+    ['A','B'].forEach(t=>{const c=(r.proj&&r.proj[t])||{};PROJ.forEach(p=>{if(c[p.k]){st[t].proj[p.k]=(st[t].proj[p.k]||0)+c[p.k];st[t].pp+=c[p.k]*p.v;}});});
+    run.A+=sc.A;run.B+=sc.B;rows.push({i,r,sc,run:{A:run.A,B:run.B}});});
+  const t=totals(g.rounds||[]),win=t.done?(t.A>t.B?'A':'B'):null;
+  const sess=g.session?sessionList().find(x=>String(x.id)===String(g.session)):null;
+  const info=[fmtDate(g.start),'المدة '+fmtDur(gameDur(g)),g.clan&&CLANS[g.clan]?'كلان '+clanName(g.clan):'',sess?'سهرة '+sessLabel(sess).replace(/ \(هلق\)$/,''):'',g.table?tableName(g.table):''].filter(Boolean).map(esc).join(' · ');
+  const cell=(t,v,cls='')=>`<td class="${cls}">${v}</td>`;
+  const teamRow=(lab,f)=>`<tr><th scope="row">${lab}</th>${cell('A',f('A'),'us')}${cell('B',f('B'),'them')}</tr>`;
+  const short=t=>{const n=L[t].split(' و ');return n.length===2?n.map(x=>x.split(' ')[0]).join('/'):L[t];};
+  const rr=rows.map(x=>{if(x.skip)return `<tr class="rsk"><td>${x.i+1}</td><td colspan="3">Skip (ما حدا اشترى)</td><td class="num">–</td><td class="num">–</td><td class="num tot">${fmt(x.run.A)}</td><td class="num tot">${fmt(x.run.B)}</td></tr>`;
+    const r=x.r,sc=x.sc,tagk=sc.status==='kab'?'<span class="dtag kab">كبوت</span>':sc.status==='fail'?'<span class="dtag fail">نامت</span>':'';
+    const ak=sc.status==='kab'?'كبوت':`${r.ab}/${TOTAL-r.ab}`;
+    const pa=projShort(r.proj&&r.proj.A),pb=projShort(r.proj&&r.proj.B);
+    return `<tr class="${sc.status}"><td>${x.i+1}</td><td class="buyer ${r.buyer==='A'?'us':'them'}">${esc(short(r.buyer))}${tagk}</td><td class="num">${ak}</td><td class="prj">${esc([pa&&('١: '+pa),pb&&('٢: '+pb)].filter(Boolean).join(' · ')||'–')}</td><td class="num us">${fmt(sc.A)}</td><td class="num them">${fmt(sc.B)}</td><td class="num tot">${fmt(x.run.A)}</td><td class="num tot">${fmt(x.run.B)}</td></tr>`;}).join('');
+  return `<div class="gdetail${openAnim?' anim':''}" data-detail="${key}">
+    <div class="gdhead"><div class="gdteam us${win==='A'?' win':''}"><span>${win==='A'?'🏆 ':''}${esc(L.A)}</span><b>${fmt(t.A)}</b></div><span class="gdvs">${t.done?'خلصت':g.current?'عم تنلعب':'ما خلصت'}</span><div class="gdteam them${win==='B'?' win':''}"><span>${win==='B'?'🏆 ':''}${esc(L.B)}</span><b>${fmt(t.B)}</b></div></div>
+    <div class="gdscroll"><table class="gdt"><thead><tr><th></th><th class="us">${esc(L.A)}</th><th class="them">${esc(L.B)}</th></tr></thead><tbody>
+      ${teamRow('النتيجة',x=>`<b>${fmt(t[x])}</b>`)}
+      ${teamRow('اشترو',x=>`${st[x].buy} مرات${st[x].fail?` <small>(نامو ${st[x].fail})</small>`:''}`)}
+      ${teamRow('كبوت',x=>st[x].kab)}
+      ${teamRow('المشاريع',x=>esc(projText(st[x].proj)))}
+      ${teamRow('نقاط المشاريع',x=>'+'+fmt(st[x].pp/10))}
+    </tbody></table></div>
+    ${skip?`<p class="gdnote">Skip: ${skip} ${skip===1?'جولة':'جولات'}</p>`:''}
+    <h4 class="gdh">جولة بجولة <small>١ = ${esc(L.A)} · ٢ = ${esc(L.B)}</small></h4>
+    <div class="gdscroll"><table class="gdr"><thead><tr><th>#</th><th>المشتري</th><th>الأكلات</th><th>مشاريع</th><th class="us">١</th><th class="them">٢</th><th>١ مجموع</th><th>٢ مجموع</th></tr></thead><tbody>${rr||'<tr><td colspan="8">ما في جولات</td></tr>'}</tbody></table></div>
+    <p class="gdinfo">${info}</p>
+  </div>`;
+}
 function renderStats(){
   try{fillKnownNames();}catch(e){}
   const all=allGames().map(g=>({g,key:g.current?'cur:'+g.table:'g'+gid(g)}));
@@ -1196,36 +1267,8 @@ function renderStats(){
   $('teamStats').hidden=statsTab!=='teams';$('playerStats').hidden=statsTab!=='players';
   renderPlayers(entries);
   renderPairs(entries);
-  const games=entries.map(x=>x.g), fin=games.map(g=>({g,t:totals(g.rounds)})).filter(x=>x.t.done);
-  const wins=fin.filter(x=>x.t.A>x.t.B).length, losses=fin.length-wins;
-  const durs=fin.map(x=>gameDur(x.g));
-  const margin=fin.length?Math.max(...fin.map(x=>Math.abs(x.t.A-x.t.B))):null;
-  const sum={played:0,skip:0,kab:{A:0,B:0},fail:{A:0,B:0}};
-  games.forEach(g=>{const t=totals(g.rounds);sum.played+=t.played;sum.skip+=g.rounds.length-t.played;['A','B'].forEach(k=>{sum.kab[k]+=t.kab[k];sum.fail[k]+=t.fail[k];});});
-  // project counts per team
-  const pc={A:{},B:{}};
-  games.forEach(g=>g.rounds.forEach(r=>{if(r.skip||!r.proj)return;['A','B'].forEach(t=>PROJ.forEach(p=>{pc[t][p.k]=(pc[t][p.k]||0)+(r.proj[t]&&r.proj[t][p.k]||0);}));}));
-  const ptot=t=>PROJ.reduce((a,p)=>a+(pc[t][p.k]||0),0);
-  $('projStats').classList.add('one');
-  $('projStats').innerHTML=`<div class="pr ph"><span>المشروع</span><span>العدد</span></div>`+
-    PROJ.map(p=>`<div class="pr" data-k="${p.k}"><span>${p.ar}</span><b>${(pc.A[p.k]||0)+(pc.B[p.k]||0)}</b></div>`).join('')+
-    `<div class="pr pt"><span>المجموع</span><b>${ptot('A')+ptot('B')}</b></div>`;
-  const dash='–';
-  const tile=(l,v,cls='')=>`<div class="tile"><small>${l}</small><b class="${cls}">${v}</b></div>`;
-  const pair=(a,b)=>`<span class="us">${a}</span> / <span class="them">${b}</span>`;
-  $('tiles').innerHTML=[
-    tile('عدد الألعاب',fin.length),
-    tile('عدد الفرق',pairTable(entries).list.length),
-    tile('أطول لعبة',durs.length?fmtDur(Math.max(...durs)):dash,'sm'),
-    tile('أسرع لعبة',durs.length?fmtDur(Math.min(...durs)):dash,'sm'),
-    tile('متوسط المدة',durs.length?fmtDur(durs.reduce((a,b)=>a+b,0)/durs.length):dash,'sm'),
-    tile('أكبر فارق',margin==null?dash:fmt(margin)),
-    tile('عدد الجولات',sum.played),
-    tile('كبوت',`<span style="color:var(--gold)">${sum.kab.A+sum.kab.B}</span>`),
-    tile('نامت',`<span class="them">${sum.fail.A+sum.fail.B}</span>`),
-    tile('Skip',`<span style="color:var(--skip)">${sum.skip}</span>`),
-  ].join('');
   const list=entries.slice().reverse();
+  if(openGame&&!entries.some(x=>x.key===openGame))openGame=null;
   $('glist').innerHTML=list.length?list.map(({g,key})=>{
     const t=totals(g.rounds);
     const pn=[0,1,2,3].map(i=>pname((g.players||[])[i])),named=pn.every(Boolean);
@@ -1233,7 +1276,7 @@ function renderStats(){
     const ctag=g.clan?`<span class="gclan">${esc(clanName(g.clan))}</span>`:'';
     const names=named?(g.namesUnsure?' · ⚠ الأسامي يمكن مش دقيقة':''):(g.players&&g.players.some(Boolean)?` · ${esc(g.players.map((p,i)=>pname(p)||SEATS[i]).join('، '))}`:'')+(g.namesUnsure?' · ⚠ الأسامي يمكن مش دقيقة':'');
     const del=pendingDel===key?`<div class="gconfirm"><span>تحذف هاللعبة من الإحصائيات؟</span><button class="gyes" data-key="${key}">إي، احذف</button><button class="gno">لا</button></div>`:'';
-    return `<div class="gitem${del?' asking':''}" data-key="${key}"><div class="gmain">${named?`<div class="gs gpair"><span class="gp${t.done&&t.A>t.B?' gwin':''}"><span>${t.done&&t.A>t.B?'🏆 ':''}${esc(pn[0]+' + '+pn[2])}</span><b>${fmt(t.A)}</b></span><span class="gp${t.done&&t.B>t.A?' gwin':''}"><span>${t.done&&t.B>t.A?'🏆 ':''}${esc(pn[1]+' + '+pn[3])}</span><b>${fmt(t.B)}</b></span></div><div>${ctag}</div>`:`<div class="gs"><span class="us">نحن ${fmt(t.A)}</span> – <span class="them">${fmt(t.B)} هنن</span>${ctag}</div>`}<small>${fmtDate(g.start)} · ${fmtDur(gameDur(g))}${names}</small></div>${tag}<button class="gdel" data-key="${key}" aria-label="احذف اللعبة">🗑</button>${del}</div>`;
+    return `<div class="gitem${del?' asking':''}${openGame===key?' open':''}" data-key="${key}"><div class="gmain" role="button" tabindex="0" aria-expanded="${openGame===key}" data-open="${key}">${named?`<div class="gs gpair"><span class="gp${t.done&&t.A>t.B?' gwin':''}"><span>${t.done&&t.A>t.B?'🏆 ':''}${esc(pn[0]+' + '+pn[2])}</span><b>${fmt(t.A)}</b></span><span class="gp${t.done&&t.B>t.A?' gwin':''}"><span>${t.done&&t.B>t.A?'🏆 ':''}${esc(pn[1]+' + '+pn[3])}</span><b>${fmt(t.B)}</b></span></div><div>${ctag}</div>`:`<div class="gs"><span class="us">نحن ${fmt(t.A)}</span> – <span class="them">${fmt(t.B)} هنن</span>${ctag}</div>`}<small>${fmtDate(g.start)} · ${fmtDur(gameDur(g))}${names}</small><span class="gmore" aria-hidden="true">${openGame===key?'▲ سكّر التفاصيل':'▼ التفاصيل'}</span></div>${tag}<button class="gdel" data-key="${key}" aria-label="احذف اللعبة">🗑</button>${del}${openGame===key?gameDetail(g,key):''}</div>`;
   }).join(''):'<div class="empty">ما في ألعاب لسا.</div>';
   $('clearStats').hidden=false;$('clearStats2').hidden=true;
 }
@@ -1590,10 +1633,13 @@ $('plist').addEventListener('click',e=>{const b=e.target.closest('.prow');if(!b)
   if(statsPlayer)setTimeout(()=>{try{$('pdetail').scrollIntoView({behavior:'smooth',block:'start'});}catch(err){}},30);});
 $('glist').addEventListener('click',e=>{
   const d=e.target.closest('.gdel'),y=e.target.closest('.gyes'),n=e.target.closest('.gno');
+  if(!d&&!y&&!n){const o=e.target.closest('[data-open]');if(o){const k=o.dataset.open;openGame=openGame===k?null:k;openAnim=!!openGame;renderStats();openAnim=false;
+    if(openGame)setTimeout(()=>{try{const el=document.querySelector('.gdetail');if(el){const r=el.getBoundingClientRect();if(r.bottom>innerHeight)el.scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'nearest'});}}catch(err){}},30);return;}}
   if(d){pendingDel=pendingDel===d.dataset.key?null:d.dataset.key;renderStats();return;}
   if(n){pendingDel=null;renderStats();return;}
   if(y){if(staleCheck())return;const k=y.dataset.key;if(k.startsWith('cur:')){const tid=k.slice(4);if(tid===TABLE)S.hiddenStart=S.start;else hideTableGame(tid);}else{const at=S.history.findIndex(h=>'g'+gid(h)===k);const gone=at>=0?S.history.splice(at,1)[0]:null;if(gone)cloudDelGame(gone);}pendingDel=null;persist();renderStats();}
 });
+$('glist').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-open]')){e.preventDefault();e.target.click();}});
 $('clearStats').onclick=()=>{$('clearStats').hidden=true;$('clearStats2').hidden=false;};
 $('resetYes').onclick=()=>{if(staleCheck())return;cloudDelGames(S.history);S.history=[];S.statsReset=Date.now();persist();renderStats();};
 $('resetNo').onclick=()=>{$('clearStats').hidden=false;$('clearStats2').hidden=true;};
