@@ -448,7 +448,58 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 
 </head>
 <body>
+<style>
+/* ===== motion + layout polish (transform/opacity only; off under reduced motion) ===== */
+.wrap.fx-enter{animation:fxIn .3s ease-out backwards}
+@keyframes fxIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.team .glow{position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(circle at 50% 55%,color-mix(in srgb,var(--c) 55%,transparent),transparent 72%);opacity:0}
+.team.gain .glow{animation:glow 1.2s ease-out}
+@keyframes glow{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+.bar i{position:relative;transition:width .7s cubic-bezier(.2,.8,.2,1)!important}
+.team.near .bar i{background:var(--gold)}
+.team.near .bar i::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#fff;opacity:0;animation:near 1.6s ease-in-out infinite}
+.team.near .left{color:var(--gold);font-weight:800}
+@keyframes near{0%,100%{opacity:0}50%{opacity:.5}}
+.fx{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:radial-gradient(circle,rgba(70,45,10,.82),rgba(0,0,0,.82) 75%);animation:fxfade 1.3s ease-out both;cursor:pointer}
+.fx b{font-size:clamp(3.4rem,19vw,7.5rem);font-weight:900;line-height:1;color:#ffd36b;text-shadow:0 5px 0 #6b4310,0 0 34px rgba(255,200,80,.85);animation:kab 1.3s ease-out both}
+.fx.bad{background:radial-gradient(circle,rgba(80,12,8,.82),rgba(0,0,0,.8) 75%)}
+.fx.bad b{color:#ff8a7a;text-shadow:0 5px 0 #5a0d07,0 0 26px rgba(255,90,70,.7);font-size:clamp(2.6rem,14vw,5.5rem)}
+@keyframes fxfade{0%{opacity:0}12%{opacity:1}78%{opacity:1}100%{opacity:0}}
+@keyframes kab{0%{transform:scale(.35) rotate(-8deg)}28%{transform:scale(1.15) rotate(2deg)}45%{transform:scale(1) rotate(0)}100%{transform:scale(1.04)}}
+#confetti{position:fixed;inset:0;width:100%;height:100%;z-index:65;pointer-events:none}
+.winbig{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:clamp(1.5rem,7vw,2.3rem);line-height:1.15;font-weight:900;text-wrap:balance}
+.winbig:empty{display:none}
+.winbig .cup{font-size:clamp(2.6rem,12vw,3.6rem);line-height:1}
+.winbig small{font-size:.5em;font-weight:800;opacity:.8;font-variant-numeric:tabular-nums}
+#winner.big #winnerText{display:none}
+#winner.pop{animation:pop .55s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes pop{0%{opacity:0;transform:scale(.85)}100%{opacity:1;transform:none}}
+/* round list as a clean table */
+#rows{display:flex;flex-direction:column;gap:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:color-mix(in srgb,var(--felt-2) 94%,transparent)}
+#rows:empty{display:none}
+#rows .ritem{border:0;border-radius:0;box-shadow:none;background:transparent;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;grid-template-columns:30px minmax(0,1fr) 46px 46px 26px;gap:8px;padding:9px 10px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+#rows .ritem:nth-child(even){background:rgba(255,255,255,.04)}
+#rows .ritem:last-child{border-bottom:0}
+#rows .ritem .pt{font-size:1.2rem}
+#colhead{grid-template-columns:30px minmax(0,1fr) 46px 46px 26px!important;gap:8px!important;padding:0 11px!important}
+#rows .ritem.newrow{animation:rowIn .4s ease-out}
+#rows .ritem.kabfx{background:color-mix(in srgb,var(--gold) 16%,transparent)}
+#rows .ritem.failfx{background:rgba(255,90,70,.16);animation:rowIn .4s ease-out,shake .5s .35s ease-in-out}
+@keyframes rowIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+/* sticky compact score bar */
+.stickybar{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;align-items:center;justify-content:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 8px) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--felt) 95%,transparent);border-bottom:1px solid var(--line);box-shadow:0 6px 18px rgba(0,0,0,.35);font-weight:800;font-size:.9rem;transform:translateY(-110%);transition:transform .25s ease;direction:rtl}
+.stickybar.on{transform:none}
+.stickybar .sa,.stickybar .sb{flex:1 1 0;min-width:0;text-wrap:balance;line-height:1.2}
+.stickybar .sa{color:var(--us);text-align:left}
+.stickybar .sb{color:var(--them);text-align:right}
+.stickybar .sx{flex:none;color:var(--fg);font-size:1.15rem;font-variant-numeric:tabular-nums;direction:ltr;padding:2px 10px;border-radius:10px;background:var(--card)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
 <canvas id="scene" aria-hidden="true"></canvas>
+<div class="stickybar" id="stickyBar" aria-hidden="true"><span class="sa" id="sbA"></span><b class="sx" id="sbX"></b><span class="sb" id="sbB"></span></div>
+<div class="fx" id="fx" hidden><b id="fxText"></b></div>
+<canvas id="confetti" hidden aria-hidden="true"></canvas>
 <div class="wrap" dir="rtl" lang="ar">
   <section class="panel" id="setup" hidden aria-label="لعبة جديدة">
     <div class="setup-head">
@@ -527,6 +578,7 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
     </div>
   </section>
   <section class="winner" id="winner" hidden>
+    <div class="winbig" id="winBig"></div>
     <span id="winnerText"></span>
     <div class="win-actions">
       <button class="openStats">شوف الإحصائيات</button>
@@ -893,11 +945,11 @@ function render(){
     const s=scoreRound(r);tA+=s.A;tB+=s.B;
     const dealt=pName((S.firstDealer+i)%4);
     if(s.status==='skip'){
-      items.push(`<div class="ritem"><span class="no">${i+1}</span><div class="info"><b>ما حدا اشترى<span class="tag sk">Skip</span></b><small>وزّع: ${esc(dealt)}</small></div><span class="pt us">–</span><span class="pt them">–</span><button class="x" data-i="${i}" aria-label="امسح الجولة ${i+1}">✕</button></div>`);
+      items.push(`<div class="ritem"><span class="no">${i+1}</span><div class="info"><b>ما حدا اشترى<span class="tag sk">⏭ Skip</span></b><small>وزّع: ${esc(dealt)}</small></div><span class="pt us">–</span><span class="pt them">–</span><button class="x" data-i="${i}" aria-label="امسح الجولة ${i+1}">✕</button></div>`);
       return;
     }
     const projs=['A','B'].map(t=>PROJ.filter(p=>r.proj[t][p.k]).map(p=>(r.proj[t][p.k]>1?r.proj[t][p.k]+'× ':'')+p.ar).join('، ')).map((x,j)=>x?`${nmH(j?'B':'A')}: ${x}`:'').filter(Boolean).join(' · ');
-    const tag=s.status==='kab'?'<span class="tag kab">كبوت</span>':s.status==='fail'?'<span class="tag fail">نامت</span>':'';
+    const tag=s.status==='kab'?'<span class="tag kab">⚡ كبوت</span>':s.status==='fail'?'<span class="tag fail">💤 نامت</span>':'';
     const sub=[s.status==='kab'?'':`${r.ab} / ${TOTAL-r.ab}`,projs,`وزّع: ${esc(dealt)}`].filter(Boolean).join(' · ');
     items.push(`<div class="ritem"><span class="no">${i+1}</span><div class="info"><b>${nmH(r.buyer)}${tag}</b>${sub?`<small class="num">${sub}</small>`:''}</div><span class="pt us">${fmt(s.A)}</span><span class="pt them">${fmt(s.B)}</span><button class="x" data-i="${i}" aria-label="امسح الجولة ${i+1}">✕</button></div>`);
   });
@@ -1923,6 +1975,99 @@ if(cfg&&cfg.apiKey&&cfg.apiKey!=='PLAK_HIER'){
   }catch(e){console.warn('online off',e);}
 }
 </script>
+<script>
+{
+// ===================== motion layer around render() =====================
+// Local save: the page scrolls to the top first, so the score keeps the OLD numbers for 1.5 s, then rolls up.
+// Remote round (another phone): no scroll happens here, so it animates right away (once).
+const SAVE_DELAY=1500;
+const RM=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}};
+const FX={a:null,b:null,n:null,start:null,done:false,screen:null,ready:false,local:0,pend:null};
+const tot=()=>{let a=0,b=0;S.rounds.forEach(r=>{const s=scoreRound(r);a+=s.A;b+=s.B;});return{a,b};};
+const barW=v=>Math.min(100,v/TARGET*100)+'%';
+function countUp(el,from,to){
+  cancelAnimationFrame(el._raf);
+  if(RM()||from===to||from==null){el.textContent=fmt(to);return;}
+  const t0=performance.now(),d=750;
+  const step=now=>{const k=Math.min(1,(now-t0)/d),e=1-Math.pow(1-k,3),v=from+(to-from)*e;
+    el.textContent=k<1?String(Math.round(v)):fmt(to);if(k<1)el._raf=requestAnimationFrame(step);};
+  el._raf=requestAnimationFrame(step);
+}
+const restart=(el,cls)=>{if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);};
+let fxTimer=0;
+function flash(text,bad){
+  const o=$('fx');$('fxText').textContent=text;o.classList.toggle('bad',!!bad);o.hidden=false;
+  restart(o,'run');restart($('fxText'),'run');clearTimeout(fxTimer);fxTimer=setTimeout(()=>{o.hidden=true;},RM()?900:1300);
+}
+$('fx').addEventListener('click',()=>{$('fx').hidden=true;});
+function confetti(){
+  if(RM())return;
+  const cv=$('confetti'),c=cv.getContext('2d'),dpr=Math.min(2,window.devicePixelRatio||1),W=innerWidth,H=innerHeight;
+  cv.width=W*dpr;cv.height=H*dpr;cv.hidden=false;c.setTransform(dpr,0,0,dpr,0,0);
+  const suits=['♠','♥','♣','♦'],rnd=Math.random,cards=Array.from({length:38},(_,i)=>({x:rnd()*W,y:-30-rnd()*H*.6,vy:2+rnd()*3,vx:-1+rnd()*2,r:rnd()*6.28,vr:-.08+rnd()*.16,s:suits[i%4],w:18+rnd()*10}));
+  const t0=performance.now();
+  const frame=now=>{const el=now-t0;c.clearRect(0,0,W,H);
+    cards.forEach(k=>{k.x+=k.vx;k.y+=k.vy;k.r+=k.vr;const w=k.w,h=w*1.4;c.save();c.translate(k.x,k.y);c.rotate(k.r);
+      c.globalAlpha=el>2600?Math.max(0,1-(el-2600)/500):1;c.fillStyle='#fffaf0';c.strokeStyle='rgba(0,0,0,.25)';c.lineWidth=1;
+      c.beginPath();c.roundRect?c.roundRect(-w/2,-h/2,w,h,3):c.rect(-w/2,-h/2,w,h);c.fill();c.stroke();
+      c.fillStyle=(k.s==='♥'||k.s==='♦')?'#c1121f':'#151515';c.font=`${w*.7}px serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(k.s,0,1);c.restore();});
+    if(el<3100)requestAnimationFrame(frame);else{c.clearRect(0,0,W,H);cv.hidden=true;}};
+  requestAnimationFrame(frame);
+}
+function screenKey(){return view==='game'?((atSetup||!S.started)?'setup':'game'):view;}
+let boardVis=true;
+function sticky(){
+  const bar=$('stickyBar'),p=FX.pend,{a,b}=p?{a:p.fa,b:p.fb}:tot();
+  $('sbA').textContent=nm('A');$('sbB').textContent=nm('B');$('sbX').textContent=`${fmt(a)} – ${fmt(b)}`;
+  const on=screenKey()==='game'&&!boardVis&&S.started;bar.classList.toggle('on',on);bar.setAttribute('aria-hidden',String(!on));
+}
+try{new IntersectionObserver(es=>{es.forEach(e=>{boardVis=e.isIntersecting;});sticky();},{threshold:0}).observe(document.querySelector('.board'));}catch(e){}
+document.querySelectorAll('.team').forEach(t=>{if(!t.querySelector('.glow')){const g=document.createElement('i');g.className='glow';t.prepend(g);}});
+// mark a local save (capture phase: runs before the app's own save handler)
+$('save').addEventListener('click',()=>{FX.local=Date.now();},true);
+// show the old numbers while a delayed animation is pending
+function holdOld(){const p=FX.pend;if(!p)return;
+  $('totA').textContent=fmt(p.fa);$('totB').textContent=fmt(p.fb);
+  $('barA').style.width=barW(p.fa);$('barB').style.width=barW(p.fb);
+  if(p.win)$('winner').hidden=true;}
+function play(fromA,fromB,winNow){
+  const {a,b}=tot();
+  countUp($('totA'),fromA,a);countUp($('totB'),fromB,b);
+  $('barA').style.width=barW(a);$('barB').style.width=barW(b);
+  if(a>fromA)restart($('tA'),'gain');if(b>fromB)restart($('tB'),'gain');
+  if(winNow&&totals(S.rounds).done){$('winner').hidden=false;restart($('winner'),'pop');confetti();}
+  sticky();
+}
+function fxAfter(){
+  const {a,b}=tot(),n=S.rounds.length,tt=totals(S.rounds),done=tt.done,key=screenKey();
+  if(FX.ready&&key!==FX.screen&&!RM())restart(document.querySelector('.wrap'),'fx-enter');
+  [['tA',a],['tB',b]].forEach(([id,v])=>$(id).classList.toggle('near',!done&&v<TARGET&&TARGET-v<20));
+  if(done){const w=a>b?'A':'B';$('winBig').innerHTML=`<span class="cup">🏆</span><span>${esc(nm(w))}</span><small>ربحوا ${fmt(Math.max(a,b))} – ${fmt(Math.min(a,b))} · ${esc(fmtDur(gameDur(snapshot())))}</small>`;}else $('winBig').innerHTML='';
+  $('winner').classList.toggle('big',done);
+  const sameGame=FX.start===S.start;
+  if(!sameGame&&FX.pend){clearTimeout(FX.pend.timer);FX.pend=null;}
+  if(FX.ready&&sameGame&&n>FX.n){
+    const r=S.rounds[n-1],st=scoreRound(r).status,row=$('rows').firstElementChild;
+    if(row){restart(row,'newrow');if(st==='kab')row.classList.add('kabfx');if(st==='fail')row.classList.add('failfx');}
+    if(st==='kab')flash('كبوت!');else if(st==='fail')flash('نامت!',true);
+    const winNow=done&&!FX.done, isLocal=Date.now()-FX.local<1000&&!RM();
+    if(isLocal){
+      // keep showing what was on screen before this save; several quick saves share one roll-up
+      const fa=FX.pend?FX.pend.fa:FX.a, fb=FX.pend?FX.pend.fb:FX.b, win=(FX.pend&&FX.pend.win)||winNow;
+      if(FX.pend)clearTimeout(FX.pend.timer);
+      FX.pend={fa,fb,win,timer:setTimeout(()=>{const p=FX.pend;FX.pend=null;play(p.fa,p.fb,p.win);},SAVE_DELAY)};
+    }else if(!FX.pend){play(FX.a,FX.b,winNow);}
+  }else if(FX.ready&&sameGame&&done&&!FX.done&&!FX.pend){$('winner').hidden=false;restart($('winner'),'pop');confetti();}
+  holdOld();
+  Object.assign(FX,{a,b,n,start:S.start,done,screen:key,ready:true});
+  sticky();
+}
+const _render=render;
+render=function(){_render.apply(this,arguments);try{fxAfter();}catch(e){console.warn('fx',e);}};
+render();
+}
+</script>
+
 
 </body>
 </html>
