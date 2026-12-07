@@ -562,6 +562,41 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .dstack i:nth-child(2){transform:translate(-1px,1px) rotate(-3deg)}
 .dstack i:nth-child(3){background:repeating-linear-gradient(45deg,#a3172b 0 4px,#c81d2c 4px 8px);border:2px solid #fffaf0}
 @media (prefers-reduced-motion:reduce){.dstack{transition:none}}
+/* ===== v39: online chip, sheets, logs ===== */
+#game>.top{position:relative}
+.onchip{position:absolute;top:6px;left:0;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 85%,transparent);color:var(--fg);border-radius:999px;padding:3px 10px 3px 9px;font-weight:800;font-size:.85rem;line-height:1.4;z-index:2}
+.onchip i{width:8px;height:8px;border-radius:50%;background:#3fd17a;box-shadow:0 0 0 3px rgba(63,209,122,.18)}
+.onchip.inl{position:static;margin-inline-start:8px;vertical-align:middle;font-size:.75rem;padding:2px 8px}
+.lockmsg{display:block;font-weight:800;color:var(--bad);background:rgba(255,123,107,.10);border:1px solid rgba(255,123,107,.4);border-radius:12px;padding:8px 12px;text-align:center}
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:0 0 env(safe-area-inset-bottom,0px)}
+.sheet[hidden]{display:none!important}
+.sheetbox{width:min(560px,100%);max-height:84vh;overflow:auto;background:var(--felt-2);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:18px 16px 20px;display:flex;flex-direction:column;gap:12px;color:var(--fg)}
+.sheetbox h3{margin:0;font-size:1.25rem;font-weight:900;text-align:center}
+.sheetbox .snote{text-align:center}
+.namechips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.namechips button{border:1.5px solid var(--line);background:rgba(0,0,0,.18);color:var(--fg);border-radius:999px;padding:7px 14px;font-weight:800}
+.namechips button[aria-pressed="true"]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 18%,transparent);color:var(--gold)}
+.sheetbox input{width:100%;font-size:16px;background:rgba(0,0,0,.25);border:2px solid var(--gold);border-radius:12px;padding:9px 12px;color:var(--fg);font-weight:800}
+.sheetbtns{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+.sheetbtns button{border-radius:12px;padding:11px;font-weight:900;border:1.5px solid var(--line);background:transparent;color:var(--muted)}
+.sheetbtns .go{background:var(--gold);color:var(--gold-ink);border-color:var(--gold)}
+.onlist{display:flex;flex-direction:column;gap:6px}
+.onrow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;background:var(--card);border-radius:12px;padding:9px 12px}
+.onrow i{width:9px;height:9px;border-radius:50%;background:#3fd17a}
+.onrow b{min-width:0;overflow-wrap:anywhere}
+.onrow small{display:block;color:var(--muted);font-weight:700;font-size:.82rem}
+.onrow .meflag{color:var(--gold);font-weight:700;font-size:.82rem}
+.onrow .tb{color:var(--muted);font-weight:700;font-size:.82rem;white-space:nowrap}
+.mebox #meName{font-weight:900;font-size:1.1rem}
+.logtabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--felt-2);border:1px solid var(--line);border-radius:14px;padding:4px}
+.logtabs button{border:0;background:transparent;border-radius:10px;padding:8px;font-weight:800;color:var(--muted)}
+.logtabs button[aria-pressed="true"]{background:var(--gold);color:var(--gold-ink)}
+.loglist{display:flex;flex-direction:column;gap:6px}
+.logrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;background:var(--felt-2);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.logrow b{min-width:0;overflow-wrap:anywhere}
+.logrow .when{color:var(--muted);font-size:.8rem;font-weight:700;white-space:nowrap;text-align:end}
+.logrow small{grid-column:1/-1;color:var(--muted);font-weight:600;font-size:.82rem;overflow-wrap:anywhere}
+.by{display:block;color:var(--muted);font-weight:600;font-size:.72rem}
 </style>
 <canvas id="scene" aria-hidden="true"></canvas>
 <div class="stickybar" id="stickyBar" aria-hidden="true"><span class="sa" id="sbA"></span><b class="sx" id="sbX"></b><span class="sb" id="sbB"></span></div>
@@ -571,13 +606,14 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
   <section class="panel" id="setup" hidden aria-label="لعبة جديدة">
     <div class="setup-head">
       <button class="pill go" id="startGame">ابدأ</button>
-      <h2>لعبة جديدة<small class="setuptable" id="setupTable"></small></h2>
+      <h2>لعبة جديدة<small class="setuptable" id="setupTable"></small><button class="onchip inl" id="onChip2" hidden aria-label="مين أونلاين"><i></i><b>0</b></button></h2>
       <button class="pill" id="cancelSetup">إلغاء</button>
     </div>
     <div class="tables tables2" id="tableBar2" hidden></div>
     <div class="contlist" id="contList" hidden></div>
     <div class="rconfirm" id="occConfirm" hidden>
       <span id="occText"></span>
+      <span class="lockmsg" id="occLocked" hidden>🔒 اللعبة فيها جولات، الإلغاء بدو الكود</span>
       <div class="occbtns"><button class="ryes" id="occCancel">الغي هاللعبة وابدأ جديدة</button><button class="rno" id="occOther" hidden></button><button class="rno" id="occNo">لا، رجوع</button></div>
     </div>
     <div class="sessrow" id="sessBlock">
@@ -615,6 +651,7 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 
   <div id="game" style="display:contents">
   <header class="top">
+    <button class="onchip" id="onChip" hidden aria-label="مين أونلاين"><i></i><b>0</b></button>
     <span class="suits" aria-hidden="true">♠ <i>♥</i> ♣ <i>♦</i></span>
     <h1>بلوط حي السريان</h1>
     <div class="top-row">
@@ -725,6 +762,7 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
         <button class="ghost" id="newGame">لعبة جديدة</button>
       </div>
     </div>
+    <div class="lockmsg" id="cancelLocked" hidden>🔒 اللعبة فيها جولات، الإلغاء بدو الكود</div>
     <div class="rconfirm" id="cancelConfirm" hidden>
       <span>تلغي هاللعبة؟ كل الجولات رح تنمسح وما بتنحسب بالإحصائيات.</span>
       <div><button class="ryes" id="cancelYes">إي، الغيها</button><button class="rno" id="cancelNo">لا</button></div>
@@ -756,6 +794,19 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
       <span id="netText">عم يتصل…</span>
       <div id="netLogin" hidden><input id="netCode" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="الكود" dir="ltr"><button id="netGo">افتح</button></div>
       <button id="netOut" class="ghost" hidden>اقفل هالموبايل</button>
+    </div>
+    <h2 class="sh">اسمك</h2>
+    <div class="netbox mebox" id="meBox">
+      <span id="meName"></span>
+      <button class="ghost" id="meChange">غيّر الاسم</button>
+      <p class="snote">اسمك ونوع موبايلك بيبيّنو للتانيين. ما منجمع IP.</p>
+    </div>
+    <div id="logsBox" hidden>
+      <h2 class="sh">👥 الزوار</h2>
+      <div class="logtabs" id="visitTabs"><button data-vt="today" aria-pressed="true">اليوم</button><button data-vt="all" aria-pressed="false">الكل</button></div>
+      <div class="loglist" id="visitList"></div>
+      <h2 class="sh">📜 سجل النشاط</h2>
+      <div class="loglist" id="actList"></div>
     </div>
     <h2 class="sh">شكل التطبيق</h2>
     <div class="skins" id="skins"></div>
@@ -911,7 +962,12 @@ let atSetup=true;
 const clanName=c=>CLANS[c]||OLD_CLANS[c]||'عامة';
 let setupClan=null;
 function sessionList(){const L=(S.sessions||[]).slice();if(S.session)L.push(Object.assign({active:true},S.session));return L;}
-function endSession(){if(!S.session)return;S.sessions=(S.sessions||[]).concat([Object.assign({},S.session,{end:Date.now()})]);S.session=null;persist();buildSetup();render();toast('خلصت السهرة ✓');}
+// who am I (name saved once on this phone) + action log hook (filled in by the presence script)
+const ME=()=>{try{return JSON.parse(localStorage.getItem('baloot-name')||'""')||'';}catch(e){return '';}};
+const MEID=()=>{try{return JSON.parse(localStorage.getItem('baloot-dev')||'""')||'';}catch(e){return '';}};
+const LOG=(t,s)=>{try{window.logAction&&window.logAction(t,s);}catch(e){}};
+const MARK=()=>{try{window.markScore&&window.markScore();}catch(e){}};
+function endSession(){if(!S.session)return;LOG('session_end','سهرة '+clanName(S.session.clan));S.sessions=(S.sessions||[]).concat([Object.assign({},S.session,{end:Date.now()})]);S.session=null;persist();buildSetup();render();toast('خلصت السهرة ✓');}
 function fmtTime(t){try{return new Intl.DateTimeFormat('ar-u-nu-latn',{hour:'numeric',minute:'2-digit'}).format(new Date(t));}catch(e){return '';}}
 function sessLabel(x){let d='';try{d=new Intl.DateTimeFormat('ar-u-nu-latn',{weekday:'long',day:'numeric',month:'long'}).format(new Date(x.start));}catch(e){}return `${clanName(x.clan)} · ${d}${x.active?' (هلق)':''}`;}
 function drawSession(){
@@ -1011,12 +1067,12 @@ function render(){
     const s=scoreRound(r);tA+=s.A;tB+=s.B;
     const dealt=pName((S.firstDealer+i)%4);
     if(s.status==='skip'){
-      items.push(`<div class="ritem"><span class="no">${i+1}</span><div class="info"><b>ما حدا اشترى<span class="tag sk">⏭ Skip</span></b><small>وزّع: ${esc(dealt)}</small></div><span class="pt us">–</span><span class="pt them">–</span><button class="x" data-i="${i}" aria-label="امسح الجولة ${i+1}">✕</button></div>`);
+      items.push(`<div class="ritem"><span class="no">${i+1}</span><div class="info"><b>ما حدا اشترى<span class="tag sk">⏭ Skip</span></b><small>وزّع: ${esc(dealt)}${r.by?` · ✍️ ${esc(r.by)}`:''}</small></div><span class="pt us">–</span><span class="pt them">–</span><button class="x" data-i="${i}" aria-label="امسح الجولة ${i+1}">✕</button></div>`);
       return;
     }
     const projs=['A','B'].map(t=>PROJ.filter(p=>r.proj[t][p.k]).map(p=>(r.proj[t][p.k]>1?r.proj[t][p.k]+'× ':'')+p.ar).join('، ')).map((x,j)=>x?`${nmH(j?'B':'A')}: ${x}`:'').filter(Boolean).join(' · ');
     const tag=s.status==='kab'?'<span class="tag kab">⚡ كبوت</span>':s.status==='fail'?'<span class="tag fail">💤 نامت</span>':'';
-    const sub=[s.status==='kab'?'':`${r.ab} / ${TOTAL-r.ab}`,projs,`وزّع: ${esc(dealt)}`].filter(Boolean).join(' · ');
+    const sub=[s.status==='kab'?'':`${r.ab} / ${TOTAL-r.ab}`,projs,`وزّع: ${esc(dealt)}`,r.by?`✍️ ${esc(r.by)}`:''].filter(Boolean).join(' · ');
     items.push(`<div class="ritem"><span class="no">${i+1}</span><div class="info"><b>${nmH(r.buyer)}${tag}</b>${sub?`<small class="num">${sub}</small>`:''}</div><span class="pt us">${fmt(s.A)}</span><span class="pt them">${fmt(s.B)}</span><button class="x" data-i="${i}" aria-label="امسح الجولة ${i+1}">✕</button></div>`);
   });
   box.innerHTML=items.reverse().join('');
@@ -1085,7 +1141,7 @@ function similar(a,b){const x=norm(a).replace(/ /g,''),y=norm(b).replace(/ /g,''
 // players who sat at the same table in one game can never be the same person
 function playedTogether(){const T=new Set();allGames().forEach(g=>{const ids=(g.players||[]).map(n=>pid(n)).filter(Boolean);
   ids.forEach(a=>ids.forEach(b=>{if(a!==b)T.add(a+'|'+b);}));});return T;}
-function mergeName(from,to){S.aliases=S.aliases||{};S.aliasLabel=S.aliasLabel||{};const k=norm(from);if(!k)return;S.aliases[k]=to.trim().replace(/\s+/g,' ');S.aliasLabel[k]=from.trim();
+function mergeName(from,to){LOG('rename',String(from).trim()+' ← '+String(to).trim());S.aliases=S.aliases||{};S.aliasLabel=S.aliasLabel||{};const k=norm(from);if(!k)return;S.aliases[k]=to.trim().replace(/\s+/g,' ');S.aliasLabel[k]=from.trim();
   // anything that pointed at the old name now points at the new one
   Object.keys(S.aliases).forEach(x=>{if(norm(S.aliases[x])===k&&x!==k)S.aliases[x]=S.aliases[k];});persist();}
 const pairKey=(a,b)=>[norm(a),norm(b)].sort().join('|');
@@ -1273,11 +1329,11 @@ function gameDetail(g,key){
   const cell=(t,v,cls='')=>`<td class="${cls}">${v}</td>`;
   const teamRow=(lab,f)=>`<tr><th scope="row">${lab}</th>${cell('A',f('A'),'us')}${cell('B',f('B'),'them')}</tr>`;
   const short=t=>{const n=L[t].split(' و ');return n.length===2?n.map(x=>x.split(' ')[0]).join('/'):L[t];};
-  const rr=rows.map(x=>{if(x.skip)return `<tr class="rsk"><td>${x.i+1}</td><td colspan="3">Skip (ما حدا اشترى)</td><td class="num">–</td><td class="num">–</td><td class="num tot">${fmt(x.run.A)}</td><td class="num tot">${fmt(x.run.B)}</td></tr>`;
+  const rr=rows.map(x=>{if(x.skip)return `<tr class="rsk"><td>${x.i+1}</td><td colspan="3">Skip (ما حدا اشترى)${x.r&&x.r.by?`<small class="by">✍️ ${esc(x.r.by)}</small>`:''}</td><td class="num">–</td><td class="num">–</td><td class="num tot">${fmt(x.run.A)}</td><td class="num tot">${fmt(x.run.B)}</td></tr>`;
     const r=x.r,sc=x.sc,tagk=sc.status==='kab'?'<span class="dtag kab">كبوت</span>':sc.status==='fail'?'<span class="dtag fail">نامت</span>':'';
     const ak=sc.status==='kab'?'كبوت':`${r.ab}/${TOTAL-r.ab}`;
     const pa=projShort(r.proj&&r.proj.A),pb=projShort(r.proj&&r.proj.B);
-    return `<tr class="${sc.status}"><td>${x.i+1}</td><td class="buyer ${r.buyer==='A'?'us':'them'}">${esc(short(r.buyer))}${tagk}</td><td class="num">${ak}</td><td class="prj">${esc([pa&&('١: '+pa),pb&&('٢: '+pb)].filter(Boolean).join(' · ')||'–')}</td><td class="num us">${fmt(sc.A)}</td><td class="num them">${fmt(sc.B)}</td><td class="num tot">${fmt(x.run.A)}</td><td class="num tot">${fmt(x.run.B)}</td></tr>`;}).join('');
+    return `<tr class="${sc.status}"><td>${x.i+1}</td><td class="buyer ${r.buyer==='A'?'us':'them'}">${esc(short(r.buyer))}${tagk}${r.by?`<small class="by">✍️ ${esc(r.by)}</small>`:''}</td><td class="num">${ak}</td><td class="prj">${esc([pa&&('١: '+pa),pb&&('٢: '+pb)].filter(Boolean).join(' · ')||'–')}</td><td class="num us">${fmt(sc.A)}</td><td class="num them">${fmt(sc.B)}</td><td class="num tot">${fmt(x.run.A)}</td><td class="num tot">${fmt(x.run.B)}</td></tr>`;}).join('');
   return `<div class="gdetail${openAnim?' anim':''}" data-detail="${key}">
     <div class="gdhead"><div class="gdteam us${win==='A'?' win':''}"><span>${win==='A'?'🏆 ':''}${esc(L.A)}</span><b>${fmt(t.A)}</b></div><span class="gdvs">${t.done?'خلصت':g.current?'عم تنلعب':'ما خلصت'}</span><div class="gdteam them${win==='B'?' win':''}"><span>${win==='B'?'🏆 ':''}${esc(L.B)}</span><b>${fmt(t.B)}</b></div></div>
     <div class="gdscroll"><table class="gdt"><thead><tr><th></th><th class="us">${esc(L.A)}</th><th class="them">${esc(L.B)}</th></tr></thead><tbody>
@@ -1663,7 +1719,7 @@ $('pdetail').addEventListener('input',e=>{if(e.target.id!=='renInput')return;ren
 $('dupBox').addEventListener('click',e=>{const y=e.target.closest('.dupyes'),n=e.target.closest('.dupno');
   if(y){if(staleCheck())return;mergeName(y.dataset.from,y.dataset.to);toast(`انجمعت إحصائيات «${y.dataset.from}» مع «${y.dataset.to}»`);renderStats();render();}
   if(n){S.notDup=S.notDup||{};S.notDup[pairKey(n.dataset.a,n.dataset.b)]=1;persist();renderStats();}});
-$('aliasBox').addEventListener('click',e=>{const b=e.target.closest('[data-unalias]');if(!b)return;if(staleCheck())return;delete S.aliases[b.dataset.unalias];persist();toast('انفكّ الدمج');renderStats();render();});
+$('aliasBox').addEventListener('click',e=>{const b=e.target.closest('[data-unalias]');if(!b)return;if(staleCheck())return;LOG('rename','فكّ الدمج: '+((S.aliasLabel||{})[b.dataset.unalias]||b.dataset.unalias));delete S.aliases[b.dataset.unalias];persist();toast('انفكّ الدمج');renderStats();render();});
 $('plist').addEventListener('click',e=>{const b=e.target.closest('.prow');if(!b)return;renaming=null;statsPlayer=statsPlayer===b.dataset.id?null:b.dataset.id;renderStats();
   if(statsPlayer)setTimeout(()=>{try{$('pdetail').scrollIntoView({behavior:'smooth',block:'start'});}catch(err){}},30);});
 $('glist').addEventListener('click',e=>{
@@ -1672,11 +1728,11 @@ $('glist').addEventListener('click',e=>{
     if(openGame)setTimeout(()=>{try{const el=document.querySelector('.gdetail');if(el){const r=el.getBoundingClientRect();if(r.bottom>innerHeight)el.scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'nearest'});}}catch(err){}},30);return;}}
   if(d){pendingDel=pendingDel===d.dataset.key?null:d.dataset.key;renderStats();return;}
   if(n){pendingDel=null;renderStats();return;}
-  if(y){if(staleCheck())return;const k=y.dataset.key;if(k.startsWith('cur:')){const tid=k.slice(4);if(tid===TABLE)S.hiddenStart=S.start;else hideTableGame(tid);}else{const at=S.history.findIndex(h=>'g'+gid(h)===k);const gone=at>=0?S.history.splice(at,1)[0]:null;if(gone)cloudDelGame(gone);}pendingDel=null;persist();renderStats();}
+  if(y){if(staleCheck())return;const k=y.dataset.key;try{let sm='';if(k.startsWith('cur:'))sm='لعبة شغّالة · '+tableName(k.slice(4));else{const g=S.history.find(h=>'g'+gid(h)===k);if(g){const t=totals(g.rounds||[]);sm=`${teamLabel('A',g.players)} ${fmt(t.A)} – ${fmt(t.B)} ${teamLabel('B',g.players)} · ${fmtDate(g.start)}`;}}LOG('delete_game',sm);}catch(e){}if(k.startsWith('cur:')){const tid=k.slice(4);if(tid===TABLE)S.hiddenStart=S.start;else hideTableGame(tid);}else{const at=S.history.findIndex(h=>'g'+gid(h)===k);const gone=at>=0?S.history.splice(at,1)[0]:null;if(gone)cloudDelGame(gone);}pendingDel=null;persist();renderStats();}
 });
 $('glist').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-open]')){e.preventDefault();e.target.click();}});
 $('clearStats').onclick=()=>{$('clearStats').hidden=true;$('clearStats2').hidden=false;};
-$('resetYes').onclick=()=>{if(staleCheck())return;cloudDelGames(S.history);S.history=[];S.statsReset=Date.now();persist();renderStats();};
+$('resetYes').onclick=()=>{if(staleCheck())return;LOG('reset',S.history.length+' لعبة');cloudDelGames(S.history);S.history=[];S.statsReset=Date.now();persist();renderStats();};
 $('resetNo').onclick=()=>{$('clearStats').hidden=false;$('clearStats2').hidden=true;};
 // ---- export everything saved on this phone as text ----
 const exportData=()=>'BALOOT-DATA '+JSON.stringify(Object.assign({exportedAt:new Date().toISOString(),table:TABLE,tables:REMOTE_TABLES},S));
@@ -1752,18 +1808,21 @@ function drawCancel(){try{$('cancelGame').hidden=!tableRunning(S);if(!tableRunni
 $('contList').addEventListener('click',e=>{const b=e.target.closest('[data-cont]');if(!b)return;const t=b.dataset.cont;
   if(t!==TABLE)switchTable(t);atSetup=false;view='game';render();window.scrollTo({top:0});});
 // cancel the running game on this table: nothing is saved, the table is empty again (anyone may do it)
+const cancelLocked=()=>!!(NET.api&&!NET.unlocked&&S.rounds&&S.rounds.length>0);
 function cancelGame(){
+  if(cancelLocked()){toast('🔒 اللعبة فيها جولات، الإلغاء بدو الكود');return;}
+  try{const tt=totals(S.rounds);if(S.start)LOG('cancel',`${nm('A')} ${fmt(tt.A)} – ${fmt(tt.B)} ${nm('B')} · ${S.rounds.length} جولات · ${tableName(TABLE)}`);}catch(e){}
   const g=gid(S);outbox=outbox.filter(x=>gid(x)!==g);lsSet(OUTBOX,outbox);
   const keepSess=S.session;Object.assign(S,emptyGame());delete S.hiddenStart;delete S.gameSession;delete S.gameClan;S.session=keepSess;
   cur={buyer:'A',ab:90,kaboot:false,kabTeam:'A',proj:emptyProj()};try{resetAb();}catch(e){}
   atSetup=true;persist();buildSetup();render();window.scrollTo({top:0});toast('انلغت اللعبة');
 }
-$('cancelGame').onclick=()=>{$('cancelConfirm').hidden=false;try{$('cancelConfirm').scrollIntoView({block:'nearest'});}catch(e){}};
+$('cancelGame').onclick=()=>{if(cancelLocked()){$('cancelLocked').hidden=false;$('cancelConfirm').hidden=true;try{$('cancelLocked').scrollIntoView({block:'nearest'});}catch(e){}return;}$('cancelLocked').hidden=true;$('cancelConfirm').hidden=false;try{$('cancelConfirm').scrollIntoView({block:'nearest'});}catch(e){}};
 $('cancelNo').onclick=()=>{$('cancelConfirm').hidden=true;};
 $('cancelYes').onclick=()=>{if(staleCheck()){$('cancelConfirm').hidden=true;return;}$('cancelConfirm').hidden=true;if(!tableRunning(S))return;cancelGame();};
 let occPending=false;
 $('occNo').onclick=()=>{$('occConfirm').hidden=true;occPending=false;};
-$('occCancel').onclick=()=>{if(staleCheck())return;$('occConfirm').hidden=true;const keep=[0,1,2,3].map(i=>$('p'+i).value),d=setupDealer,c=setupClan,tst=setupTest;
+$('occCancel').onclick=()=>{if(staleCheck())return;if(cancelLocked()){$('occLocked').hidden=false;return;}$('occConfirm').hidden=true;const keep=[0,1,2,3].map(i=>$('p'+i).value),d=setupDealer,c=setupClan,tst=setupTest;
   cancelGame();[0,1,2,3].forEach(i=>$('p'+i).value=keep[i]);setupDealer=d;setupClan=c;setupTest=tst;drawFirst();drawSession();occPending=true;$('startGame').click();};
 $('occOther').onclick=()=>{const t=freeTable();if(!t)return;$('occConfirm').hidden=true;const keep=[0,1,2,3].map(i=>$('p'+i).value),d=setupDealer,c=setupClan,tst=setupTest;
   switchTable(t);atSetup=true;view='game';buildSetup();[0,1,2,3].forEach(i=>$('p'+i).value=keep[i]);setupDealer=d;setupClan=c;setupTest=tst;drawFirst();drawSession();render();occPending=true;$('startGame').click();};
@@ -1773,15 +1832,16 @@ $('startGame').onclick=()=>{
   if(tableRunning(S)&&!occPending){const tt=totals(S.rounds),t=freeTable();
     $('occText').innerHTML=`على ${esc(tableName(TABLE))} في لعبة لسا ما خلصت (${esc(nm('A'))} ${fmt(tt.A)} – ${fmt(tt.B)} ${esc(nm('B'))}). شو بدك تعمل؟`;
     $('occOther').hidden=!t;if(t)$('occOther').textContent='ابدأ على '+tableName(t)+' (اللعبة التانية بتضل)';
+    $('occCancel').hidden=cancelLocked();$('occLocked').hidden=!cancelLocked();
     $('occConfirm').hidden=false;try{$('occConfirm').scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}return;}
   occPending=false;
   if(setupTest&&!testOk){$('testConfirm').hidden=false;try{$('testConfirm').scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}return;}
   testOk=false;$('testConfirm').hidden=true;
   if(!S.session&&!setupTest){if(!setupClan){toast('اختار الكلان أول شي: شركة أو انشخدة');$('sessBlock').scrollIntoView({behavior:'smooth',block:'center'});return;}
-    S.session={id:Date.now(),clan:setupClan,start:Date.now()};S.lastClan=setupClan;}
+    S.session={id:Date.now(),clan:setupClan,start:Date.now()};S.lastClan=setupClan;LOG('session_start','سهرة '+clanName(setupClan));}
   if(curCounts()){const g=snapshot();delete g.current;S.history.push(g);NET.pendingGame=g;outboxAdd(g);}
   S.players=[0,1,2,3].map(i=>$('p'+i).value.trim().replace(/\s+/g,' '));
-  S.firstDealer=setupDealer;S.rounds=[];S.started=true;S.start=Date.now();S.end=null;S.gameSession=S.session?S.session.id:null;S.gameClan=setupTest?'test':S.session.clan;setupTest=false;atSetup=false;view='game';persist();
+  S.firstDealer=setupDealer;S.rounds=[];S.started=true;S.start=Date.now();S.end=null;S.gameSession=S.session?S.session.id:null;S.gameClan=setupTest?'test':S.session.clan;LOG(setupTest?'test_game':'new_game',`${teamLabel('A',S.players)} ضد ${teamLabel('B',S.players)} · ${tableName(TABLE)}`);setupTest=false;atSetup=false;view='game';persist();
   cur={buyer:'A',ab:90,kaboot:false,kabTeam:'A',proj:emptyProj()};resetAb();
   render();window.scrollTo({top:0});
 };
@@ -1795,7 +1855,7 @@ $('endSession2').onclick=()=>{if(staleCheck())return;endSession();};
 $('skip').onclick=()=>{
   if(staleCheck())return;
   if(totals(S.rounds).done||Date.now()-lastSave<400)return;lastSave=Date.now();
-  S.rounds.push({skip:true,t:Date.now()});persist();
+  S.rounds.push(Object.assign({skip:true,t:Date.now()},ME()?{by:ME(),byId:MEID()}:{}));MARK();persist();
   cur={buyer:cur.buyer,ab:90,kaboot:false,kabTeam:'A',proj:emptyProj()};
   resetAb();render();
   window.scrollTo({top:0,behavior:'smooth'});
@@ -1829,7 +1889,7 @@ $('abMinus').onclick=()=>setAb(entryVal-1);
 $('save').onclick=()=>{
   if(staleCheck())return;
   if(totals(S.rounds).done||Date.now()-lastSave<400)return;lastSave=Date.now();
-  S.rounds.push(Object.assign(JSON.parse(JSON.stringify(cur)),{t:Date.now()}));persist();
+  S.rounds.push(Object.assign(JSON.parse(JSON.stringify(cur)),{t:Date.now()},ME()?{by:ME(),byId:MEID()}:{}));MARK();persist();
   cur={buyer:cur.buyer,ab:90,kaboot:false,kabTeam:'A',proj:emptyProj()};
   resetAb();render();
   window.scrollTo({top:0,behavior:'smooth'});
@@ -1869,7 +1929,7 @@ if(!lsGet(SYNCED_ONCE,false)){
 function outboxAdd(g){const c=clean(g);delete c.current;delete c.table;if(!outbox.some(x=>gid(x)===gid(c))){outbox.push(c);lsSet(OUTBOX,outbox);}}
 let flushing=false;const inflight=new Set();
 async function flushOutbox(){
-  if(flushing||!canAdd()||NET.remoteGames===null)return;
+  if(flushing||!canAdd()||!NET.unlocked||NET.remoteGames===null)return;
   const online=new Set(NET.remoteGames.map(gid));inflight.forEach(id=>online.add(id));
   const before=outbox.length;outbox=outbox.filter(g=>!online.has(gid(g)));if(outbox.length!==before)lsSet(OUTBOX,outbox);
   if(!outbox.length)return;
@@ -1882,7 +1942,7 @@ async function flushOutbox(){
 // New rounds are appended with arrayUnion so two phones saving at the same moment never drop each other's round.
 function cloudSetState(){if(!canAdd())return;const a=NET.api,b=a.writeBatch(NET.db);let n=0;
   let pg=null;
-  if(NET.pendingGame){pg=clean(NET.pendingGame);NET.pendingGame=null;delete pg.current;delete pg.table;inflight.add(gid(pg));b.set(a.doc(NET.db,'games',gid(pg)),pg);n++;}
+  if(NET.pendingGame){pg=clean(NET.pendingGame);NET.pendingGame=null;delete pg.current;pg.table=TABLE;inflight.add(gid(pg));b.set(a.doc(NET.db,'games',gid(pg)),pg);n++;}
   // shared part
   const rs=NET.remoteState||{},gd=globalDoc(),gch={};
   Object.keys(gd).forEach(k=>{if(J(gd[k])!==J(rs[k]))gch[k]=gd[k];});
@@ -2089,7 +2149,7 @@ if(cfg&&cfg.apiKey&&cfg.apiKey!=='PLAK_HIER'){
     const app=initializeApp(cfg);
     let db;try{db=fs.initializeFirestore(app,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})});}catch(e){db=fs.getFirestore(app);}
     const auth=au.getAuth(app);
-    window.onlineInit({doc:fs.doc,collection:fs.collection,setDoc:fs.setDoc,updateDoc:fs.updateDoc,deleteDoc:fs.deleteDoc,writeBatch:fs.writeBatch,arrayUnion:fs.arrayUnion,deleteField:fs.deleteField,onSnapshot:(ref,next,err)=>fs.onSnapshot(ref,{includeMetadataChanges:true},next,err),
+    window.onlineInit({doc:fs.doc,collection:fs.collection,setDoc:fs.setDoc,updateDoc:fs.updateDoc,deleteDoc:fs.deleteDoc,writeBatch:fs.writeBatch,arrayUnion:fs.arrayUnion,deleteField:fs.deleteField,increment:fs.increment,query:fs.query,orderBy:fs.orderBy,limit:fs.limit,onSnapshot:(ref,next,err)=>fs.onSnapshot(ref,{includeMetadataChanges:true},next,err),
       onAuthStateChanged:au.onAuthStateChanged,signIn:au.signInWithEmailAndPassword,signOut:au.signOut},db,auth);
   }catch(e){console.warn('online off',e);}
 }
@@ -2186,7 +2246,136 @@ render=function(){_render.apply(this,arguments);try{fxAfter();}catch(e){console.
 render();
 }
 </script>
+<script>
+{
+// ===================== who is who / who is online / visits + action log =====================
+// Name: asked once and kept on this phone. Presence: heartbeat every 60 s while the app is visible.
+// Visits and the action log are written by everyone but only readable with the code (Firestore rules).
+const DEV_KEY='baloot-dev',NAME_KEY='baloot-name',ASKED_KEY='baloot-name-asked',FIRST_KEY='baloot-first-seen';
+let DEV=lsGet(DEV_KEY,'');if(!DEV){DEV='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);lsSet(DEV_KEY,DEV);}
+if(!lsGet(FIRST_KEY,0))lsSet(FIRST_KEY,Date.now());
+const REGULARS=['سيمون','طوني','حنو','فادي','سليم','مقديس','قانونجي','ناجي','شامو','بشار'];
+const myName=()=>String(lsGet(NAME_KEY,'')||'').trim();
+const devType=()=>{const u=navigator.userAgent||'';return /iPad/.test(u)?'iPad':/iPhone|iPod/.test(u)?'iPhone':/Android/.test(u)?'Android':/Macintosh|Mac OS/.test(u)?'Mac':/Windows/.test(u)?'Windows':/Linux|CrOS/.test(u)?'كمبيوتر':'جهاز';};
+const who=p=>(p&&p.name)?p.name:'زائر · '+((p&&p.dev)||'جهاز');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const ago=t=>{if(!t)return '';const m=Math.round((Date.now()-t)/60000);if(m<1)return 'هلق';if(m<60)return 'من '+m+' د';const h=Math.round(m/60);if(h<24)return 'من '+h+' س';return fmtDate(t);};
 
+// ---------- name sheet ----------
+const sheet=document.createElement('div');sheet.className='sheet';sheet.id='nameSheet';sheet.hidden=true;
+sheet.innerHTML=`<div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="nameTitle">
+  <h3 id="nameTitle">شو اسمك؟</h3><p class="snote" id="nameWhy">الاسم بينحفظ على هالموبايل، وبيبيّن للتانيين مين عم يتفرّج ومين سجّل.</p>
+  <div class="namechips" id="nameChips"></div>
+  <input id="nameInput" maxlength="24" autocomplete="off" placeholder="أو اكتب اسمك">
+  <div class="sheetbtns"><button class="go" id="nameOk">تمام</button><button id="nameLater">بعدين</button></div></div>`;
+document.body.appendChild(sheet);
+let nameCb=null;
+function drawChips(){const v=$('nameInput').value.trim();$('nameChips').innerHTML=REGULARS.map(n=>`<button data-n="${esc(n)}" aria-pressed="${n===v}">${esc(n)}</button>`).join('');}
+function openName(required,cb){nameCb=cb||null;$('nameInput').value=myName();drawChips();
+  $('nameWhy').textContent=required?'لتسجّل لازم نعرف مين إنت. الاسم بينحفظ على هالموبايل بس مرة وحدة.':'الاسم بينحفظ على هالموبايل، وبيبيّن للتانيين مين عم يتفرّج ومين سجّل.';
+  $('nameLater').textContent=required?'إلغاء':'بعدين';sheet.hidden=false;lsSet(ASKED_KEY,1);}
+function closeName(){sheet.hidden=true;nameCb=null;}
+$('nameChips').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;$('nameInput').value=b.dataset.n;drawChips();});
+$('nameInput').addEventListener('input',drawChips);
+$('nameInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('nameOk').click();});
+$('nameOk').onclick=()=>{const v=$('nameInput').value.trim().replace(/\s+/g,' ').slice(0,24);if(!v){$('nameInput').focus();return;}
+  lsSet(NAME_KEY,v);const cb=nameCb;closeName();drawMe();presWrite(true);visitWrite(true);toast('أهلا '+v+' 👋');if(cb)setTimeout(cb,30);};
+$('nameLater').onclick=closeName;
+sheet.addEventListener('click',e=>{if(e.target===sheet)closeName();});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden)closeName();});
+// scoring needs a name (online only): ask first, then continue the same action
+const NEED_NAME='#save,#skip,#startGame,#cancelYes,#occCancel,#occOther,#endSession,#endSession2';
+document.addEventListener('click',e=>{const t=e.target.closest(NEED_NAME);if(!t||!NET.api||myName())return;
+  e.preventDefault();e.stopImmediatePropagation();openName(true,()=>t.click());},true);
+function drawMe(){try{$('meName').textContent=myName()?myName():'لسا ما كتبت اسمك (بتبيّن «'+who({dev:devType()})+'»)';$('meChange').textContent=myName()?'غيّر الاسم':'اكتب اسمك';}catch(e){}}
+$('meChange').onclick=()=>openName(false);
+drawMe();
+
+// ---------- presence ----------
+let PRES={},lastKey='',lastAt=0,lastScoreAt=0,presT=0,presStarted=false;
+window.markScore=()=>{lastScoreAt=Date.now();presWrite(true);};
+const pView=()=>view==='game'?((atSetup||!S.started)?'setup':'game'):view;
+function presWrite(force){
+  if(!NET.api||document.hidden)return;
+  const key=pView()+'|'+TABLE+'|'+myName(),now=Date.now();
+  if(!force&&key===lastKey&&now-lastAt<55000)return;
+  if(!force&&now-lastAt<2000){clearTimeout(presT);presT=setTimeout(()=>presWrite(false),2100);return;}
+  lastKey=key;lastAt=now;const a=NET.api;
+  a.setDoc(a.doc(NET.db,'presence',DEV),{name:myName(),dev:devType(),table:TABLE,view:pView(),lastSeen:now,lastScoreAt}).catch(()=>{});
+}
+function presAway(){clearTimeout(presT);if(!NET.api)return;const a=NET.api;lastKey='';
+  a.setDoc(a.doc(NET.db,'presence',DEV),{name:myName(),dev:devType(),table:TABLE,view:pView(),lastSeen:0,lastScoreAt}).catch(()=>{});}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)presAway();else{presWrite(true);visitWrite(false);}});
+addEventListener('pagehide',presAway);
+const ONLINE_MS=150000,SCORE_MS=300000;
+function onlineList(){const now=Date.now();return Object.entries(PRES).map(([id,p])=>Object.assign({id},p)).filter(p=>p.lastSeen&&now-p.lastSeen<ONLINE_MS)
+  .sort((a,b)=>(b.id===DEV)-(a.id===DEV)||(b.lastScoreAt||0)-(a.lastScoreAt||0)||String(who(a)).localeCompare(String(who(b))));}
+const statusOf=p=>Date.now()-(p.lastScoreAt||0)<SCORE_MS?'✍️ عم يسجّل':p.view==='stats'?'📊 بالإحصائيات':p.view==='settings'?'⚙️ بالإعدادات':'👀 عم يتفرّج';
+function drawOnline(){
+  const L=onlineList(),n=L.length;
+  ['onChip','onChip2'].forEach(id=>{const c=$(id);if(!c)return;c.hidden=!(NET.api&&n>0);c.querySelector('b').textContent=n;c.setAttribute('aria-label',n+' أونلاين');});
+  if(!onSheet.hidden)drawOnSheet();
+}
+const onSheet=document.createElement('div');onSheet.className='sheet';onSheet.id='onSheet';onSheet.hidden=true;
+onSheet.innerHTML=`<div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="onTitle"><h3 id="onTitle">🟢 مين أونلاين هلق</h3><div class="onlist" id="onList"></div><div class="sheetbtns" style="grid-template-columns:1fr"><button id="onClose">سكّر</button></div></div>`;
+document.body.appendChild(onSheet);
+function drawOnSheet(){const L=onlineList();
+  $('onList').innerHTML=L.length?L.map(p=>`<div class="onrow"><i></i><b>${esc(who(p))}${p.id===DEV?' <span class="meflag">(إنت)</span>':''}<small>${esc(statusOf(p))}</small></b><span class="tb">${p.table&&/^t[1-3]$/.test(p.table)&&p.view!=='stats'&&p.view!=='settings'?esc(tableName(p.table)):''}</span></div>`).join(''):'<div class="empty">ما حدا أونلاين هلق.</div>';}
+['onChip','onChip2'].forEach(id=>$(id).addEventListener('click',e=>{e.preventDefault();e.stopPropagation();drawOnSheet();onSheet.hidden=false;}));
+$('onClose').onclick=()=>{onSheet.hidden=true;};
+onSheet.addEventListener('click',e=>{if(e.target===onSheet)onSheet.hidden=true;});
+setInterval(()=>{presWrite(false);drawOnline();},15000);
+
+// ---------- visits (once per opening of the app) ----------
+let visitDone=false;
+function visitWrite(force){
+  if(!NET.api||(visitDone&&!force))return;const a=NET.api;if(!a.increment)return;visitDone=true;
+  const d={name:myName(),dev:devType(),firstSeen:lsGet(FIRST_KEY,Date.now()),lastSeen:Date.now()};
+  if(!force){d.count=a.increment(1);d.days={[today()]:a.increment(1)};}else{d.count=a.increment(0);}
+  a.setDoc(a.doc(NET.db,'visits',DEV),d,{merge:true}).catch(()=>{});
+}
+
+// ---------- action log ----------
+window.logAction=(type,summary)=>{if(!NET.api)return;const a=NET.api,now=Date.now();
+  a.setDoc(a.doc(NET.db,'actions',DEV+'_'+now+'_'+Math.random().toString(36).slice(2,5)),{type:String(type).slice(0,20),name:myName(),deviceId:DEV,table:TABLE,at:now,summary:String(summary||'').slice(0,200)}).catch(()=>{});};
+
+// ---------- logs (only with the code) ----------
+let VIS=[],ACT=[],unsubs=[],logsOn=false,vTab='today';
+const ACT_ICON={cancel:'❌',delete_game:'🗑',reset:'↺',session_start:'🌙',session_end:'🏁',new_game:'🃏',test_game:'🧪',rename:'✏️'};
+const ACT_TXT={cancel:'ألغى لعبة',delete_game:'حذف لعبة',reset:'صفّر الإحصائيات',session_start:'بلّش سهرة',session_end:'خلّص السهرة',new_game:'بلّش لعبة',test_game:'بلّش لعبة تجربة',rename:'غيّر اسم'};
+function logsSync(){
+  const want=!!(NET.api&&NET.unlocked);
+  if(want===logsOn)return;logsOn=want;
+  unsubs.forEach(u=>{try{u();}catch(e){}});unsubs=[];VIS=[];ACT=[];
+  if(want){const a=NET.api;
+    unsubs.push(a.onSnapshot(a.collection(NET.db,'visits'),snap=>{if(snap.metadata.fromCache)return;VIS=snap.docs.map(d=>Object.assign({id:d.id},d.data()));drawLogs();},()=>{}));
+    const aref=a.query&&a.orderBy&&a.limit?a.query(a.collection(NET.db,'actions'),a.orderBy('at','desc'),a.limit(100)):a.collection(NET.db,'actions');
+    unsubs.push(a.onSnapshot(aref,snap=>{if(snap.metadata.fromCache)return;ACT=snap.docs.map(d=>d.data()).sort((x,y)=>(y.at||0)-(x.at||0)).slice(0,100);drawLogs();},()=>{}));}
+  drawLogs();
+}
+function drawLogs(){
+  try{$('logsBox').hidden=!logsOn;}catch(e){return;}
+  if(!logsOn)return;
+  const td=today();
+  const vs=VIS.filter(v=>vTab==='all'||(v.days&&v.days[td])).sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0));
+  $('visitTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vt===vTab));
+  $('visitList').innerHTML=vs.length?vs.map(v=>`<div class="logrow"><b>${esc(who(v))}</b><span class="when">${esc(ago(v.lastSeen))}</span><small>${esc(v.dev||'')} · ${vTab==='today'?'اليوم '+((v.days&&v.days[td])||0)+' مرة · ':''}كل المرات ${v.count||0} · أول مرة ${esc(fmtDate(v.firstSeen||v.lastSeen))}</small></div>`).join(''):'<div class="empty">ما في زيارات.</div>';
+  $('actList').innerHTML=ACT.length?ACT.map(x=>`<div class="logrow"><b>${ACT_ICON[x.type]||'•'} ${esc(x.name||'زائر')} ${esc(ACT_TXT[x.type]||x.type)}</b><span class="when">${esc(ago(x.at))}</span>${x.summary?`<small>${esc(x.summary)}</small>`:''}</div>`).join(''):'<div class="empty">ما في نشاط لسا.</div>';
+}
+$('visitTabs').addEventListener('click',e=>{const b=e.target.closest('[data-vt]');if(!b)return;vTab=b.dataset.vt;drawLogs();});
+
+// ---------- hook into the app ----------
+const _oi=window.onlineInit;
+window.onlineInit=(api,db,auth)=>{_oi(api,db,auth);
+  try{api.onSnapshot(api.collection(db,'presence'),snap=>{if(snap.metadata.fromCache)return;const m={};snap.docs.forEach(d=>{m[d.id]=d.data();});PRES=m;drawOnline();},()=>{});}catch(e){}
+  presWrite(true);visitWrite(false);drawOnline();
+  if(!myName()&&!lsGet(ASKED_KEY,0))setTimeout(()=>{if(!myName())openName(false);},600);
+};
+const _rn=renderNet;renderNet=function(){_rn.apply(this,arguments);try{logsSync();}catch(e){}};
+const _r=render;render=function(){_r.apply(this,arguments);try{presWrite(false);drawOnline();}catch(e){}};
+}
+
+</script>
 
 </body>
 </html>
