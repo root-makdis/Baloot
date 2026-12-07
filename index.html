@@ -379,7 +379,30 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .netbox #netLogin[hidden]{display:none}
 .netbox input{background:rgba(0,0,0,.25);border:2px solid var(--gold);border-radius:12px;padding:8px 10px;font-weight:800;font-size:1.1rem;color:var(--fg);min-width:0}
 .netbox #netGo{border:0;border-radius:12px;padding:8px 18px;font-weight:900;background:var(--gold);color:var(--gold-ink)}
-.testtoggle{display:flex;flex-direction:column;align-items:center;gap:2px;border:2px dashed var(--line);background:transparent;border-radius:14px;padding:8px;font-weight:800;color:var(--muted)}
+.testtoggle{border:1.5px dashed var(--line);background:transparent;border-radius:999px;padding:4px 12px;font-weight:800;font-size:.85rem;color:var(--muted);white-space:nowrap}
+.sessrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--card);border-radius:16px;padding:8px 10px}
+.sessrow .sessinfo{flex:1;min-width:0;font-weight:800;font-size:.95rem}
+.sessrow.on .sessinfo{flex-basis:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sessrow.on .endsess{margin-inline-start:auto}
+.sessrow .clanseg{display:flex;gap:6px}
+.sessrow .clanseg[hidden],.sessrow .endsess[hidden]{display:none}
+.sessrow .clanseg button{border:2px solid var(--line);background:rgba(0,0,0,.15);border-radius:12px;padding:5px 14px;font-weight:800}
+.endsess{border:1.5px solid var(--line);background:transparent;border-radius:999px;padding:4px 12px;font-weight:800;font-size:.85rem;color:var(--muted)}
+.namepick{display:flex;flex-direction:column;gap:8px;background:var(--felt-2);border:1.5px solid var(--gold);border-radius:16px;padding:10px}
+.namepick[hidden]{display:none}
+.nphead{display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.nphead b{color:var(--gold)}
+.npclose{border:0;background:transparent;color:var(--muted);font-size:1rem;padding:2px 6px}
+.npchips{display:flex;flex-wrap:wrap;gap:6px}
+.npchips button{border:1.5px solid var(--line);background:rgba(0,0,0,.2);border-radius:999px;padding:6px 12px;font-weight:800;color:var(--fg)}
+.npchips button.fav{border-color:color-mix(in srgb,var(--gold) 55%,transparent)}
+.nptype{border:1.5px dashed var(--gold);background:transparent;color:var(--gold);border-radius:12px;padding:7px;font-weight:800}
+.seat input[readonly]{cursor:pointer}
+.tn{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:1.05rem!important}
+#buyA,#buyB,#kabA,#kabB,#abForSeg button{font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.res2 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.9rem}
+.colhead span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:72px;font-size:.75rem}
+.pcol .ph{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.9rem}
 .testtoggle small{font-weight:600;font-size:.8rem}
 .testtoggle[aria-pressed="true"]{border-color:var(--skip);color:var(--skip);background:color-mix(in srgb,var(--skip) 12%,transparent)}
 .testbadge{border:1.5px dashed var(--skip);color:var(--skip);background:color-mix(in srgb,var(--felt-2) 85%,transparent);border-radius:999px;padding:2px 12px;font-weight:800;font-size:.9rem}
@@ -389,9 +412,9 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .tables button.add{padding:2px 10px;color:var(--gold)}
 .tables2{align-self:center;justify-content:center}
 .contlist{display:flex;flex-direction:column;gap:8px}
-.contbtn{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;border-radius:18px;padding:12px 14px;background:var(--gold);color:var(--gold-ink);font-weight:900;font-size:1.15rem;box-shadow:0 6px 20px color-mix(in srgb,var(--gold) 22%,transparent)}
+.contbtn{display:flex;flex-direction:column;align-items:center;gap:0;border:0;border-radius:14px;padding:7px 12px;background:var(--gold);color:var(--gold-ink);font-weight:900;font-size:.95rem;box-shadow:0 4px 14px color-mix(in srgb,var(--gold) 20%,transparent)}
 .contbtn small{font-weight:700;font-size:.85rem;opacity:.85;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.contbtn .cscore{font-size:1.25rem;font-variant-numeric:tabular-nums}
+.contbtn .cscore{font-size:1rem;font-variant-numeric:tabular-nums;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #cancelGame{color:var(--bad);border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--felt-2));font-weight:800}
 .occbtns{display:flex!important;flex-direction:column;gap:8px}
 .top-row .tables{order:-1;flex-basis:100%;justify-content:center;width:max-content;margin:0 auto}
@@ -399,7 +422,6 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .sessinfo{font-weight:700}
 .sessinfo b{color:var(--gold)}
 .sessinfo small{display:block;color:var(--muted);font-weight:600;font-size:.85rem}
-#clanSeg{grid-template-columns:1fr 1fr 1fr}
 .clanseg button[aria-pressed="true"]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold)}
 .clans{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;background:var(--felt-2);border:1px solid var(--line);border-radius:16px;padding:5px}
 .clans button{border:0;background:transparent;border-radius:12px;padding:9px 6px;font-weight:800;color:var(--muted)}
@@ -426,23 +448,31 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
       <span id="occText"></span>
       <div class="occbtns"><button class="ryes" id="occCancel">الغي هاللعبة وابدأ جديدة</button><button class="rno" id="occOther" hidden></button><button class="rno" id="occNo">لا، رجوع</button></div>
     </div>
-    <div class="block" id="sessBlock">
-      <span class="lbl">السهرة</span>
-      <div class="sessinfo" id="sessInfo"></div>
-      <div class="seg clanseg" id="clanSeg"><button data-c="sharika" aria-pressed="false">شركة</button><button data-c="anshakhde" aria-pressed="false">انشخدة</button><button data-c="general" aria-pressed="false">عامة</button></div>
-      <button class="ghost" id="endSession" hidden>خلّص السهرة</button>
-      <button class="testtoggle" id="testToggle" aria-pressed="false">🧪 لعبة تجربة<small>ما بتنحسب بالإحصائيات</small></button>
+    <div class="sessrow" id="sessBlock">
+      <span class="sessinfo" id="sessInfo"></span>
+      <div class="clanseg" id="clanSeg"><button data-c="sharika" aria-pressed="false">شركة</button><button data-c="anshakhde" aria-pressed="false">انشخدة</button></div>
+      <button class="endsess" id="endSession" hidden>خلّص السهرة</button>
+      <button class="testtoggle" id="testToggle" aria-pressed="false">🧪 تجربة</button>
+    </div>
+    <div class="rconfirm" id="testConfirm" hidden>
+      <span>⚠️ انتبه: هيدي لعبة تجربة وما رح تنحسب بالإحصائيات. متأكد؟</span>
+      <div><button class="ryes" id="testYes">إي، لعبة تجربة</button><button class="rno" id="testNo">لا، لعبة عادية</button></div>
     </div>
     <div class="block">
       <span class="lbl">اللاعبين</span>
       <div class="table">
-        <div class="seat A" data-s="0"><small>تحت</small><input id="p0" placeholder="اسم" maxlength="24" list="knownNames" autocomplete="off"></div>
-        <div class="seat B" data-s="1"><small>يمين</small><input id="p1" placeholder="اسم" maxlength="24" list="knownNames" autocomplete="off"></div>
-        <div class="seat A" data-s="2"><small>فوق</small><input id="p2" placeholder="اسم" maxlength="24" list="knownNames" autocomplete="off"></div>
-        <div class="seat B" data-s="3"><small>يسار</small><input id="p3" placeholder="اسم" maxlength="24" list="knownNames" autocomplete="off"></div>
+        <div class="seat A" data-s="0"><small>تحت</small><input id="p0" placeholder="اختار" maxlength="24" autocomplete="off" readonly inputmode="text"></div>
+        <div class="seat B" data-s="1"><small>يمين</small><input id="p1" placeholder="اختار" maxlength="24" autocomplete="off" readonly inputmode="text"></div>
+        <div class="seat A" data-s="2"><small>فوق</small><input id="p2" placeholder="اختار" maxlength="24" autocomplete="off" readonly inputmode="text"></div>
+        <div class="seat B" data-s="3"><small>يسار</small><input id="p3" placeholder="اختار" maxlength="24" autocomplete="off" readonly inputmode="text"></div>
         <div class="felt">الطاولة</div>
       </div>
-      <div class="teamnote"><span class="us">نحن: تحت + فوق</span><span class="them">هنن: يمين + يسار</span></div>
+      <div class="namepick" id="namePick" hidden>
+        <div class="nphead"><b id="npSeat"></b><button class="npclose" id="npClose" aria-label="سكّر">✕</button></div>
+        <div class="npchips" id="npChips"></div>
+        <button class="nptype" id="npType">✏️ اكتب اسم جديد</button>
+      </div>
+      <div class="teamnote"><span class="us" id="noteA">تحت + فوق</span><span class="them" id="noteB">يمين + يسار</span></div>
     </div>
     <div class="block">
       <span class="lbl">مين يوزّع أول؟</span>
@@ -675,7 +705,9 @@ function scoreRound(r){
   const buyer=r.buyer, opp=buyer==='A'?'B':'A';
   const ab={}; ab[buyer]=r.ab; ab[opp]=TOTAL-r.ab;
   const pj={A:pA,B:pB};
-  if(ab[buyer]+pj[buyer] > ab[opp]+pj[opp]){
+  // exact 81–81 with no projects on either side is a normal result (8–8), any other tie the buyer fails
+  const cleanTie=pA===0&&pB===0&&ab[buyer]===ab[opp];
+  if(ab[buyer]+pj[buyer] > ab[opp]+pj[opp] || cleanTie){
     // team with most cards is rounded, the other team gets the rest of 16
     const hi=ab.A>=ab.B?'A':'B', lo=hi==='A'?'B':'A', pts={};
     pts[hi]=r10(ab[hi]); pts[lo]=16-pts[hi];
@@ -732,11 +764,12 @@ const tableName=t=>'طاولة '+(TABLE_IDS.indexOf(t)+1);
 const snapOf=(g,tid)=>({start:g.start,end:g.end??null,players:(g.players||['','','','']).slice(),firstDealer:g.firstDealer??0,rounds:g.rounds||[],session:g.gameSession||null,clan:g.gameClan||null,current:true,table:tid});
 const snapshot=()=>snapOf(S,TABLE);
 // ---- sessions (سهرات) and clans ----
-const CLANS={sharika:'شركة',anshakhde:'انشخدة',general:'عامة'};
-let setupTest=false;
+const CLANS={sharika:'شركة',anshakhde:'انشخدة'};
+const OLD_CLANS={general:'عامة'};
+let setupTest=false, testOk=false;
 // which screen this phone shows: the new-game screen on every app open, the game after start/continue (local, never shared)
 let atSetup=true;
-const clanName=c=>CLANS[c]||'عامة';
+const clanName=c=>CLANS[c]||OLD_CLANS[c]||'عامة';
 let setupClan=null;
 function sessionList(){const L=(S.sessions||[]).slice();if(S.session)L.push(Object.assign({active:true},S.session));return L;}
 function endSession(){if(!S.session)return;S.sessions=(S.sessions||[]).concat([Object.assign({},S.session,{end:Date.now()})]);S.session=null;persist();buildSetup();render();toast('خلصت السهرة ✓');}
@@ -745,9 +778,10 @@ function sessLabel(x){let d='';try{d=new Intl.DateTimeFormat('ar-u-nu-latn',{wee
 function drawSession(){
   try{$('testToggle').setAttribute('aria-pressed',setupTest);}catch(e){}
   const on=!!S.session;
+  try{$('sessBlock').classList.toggle('on',on);}catch(e){}
   $('clanSeg').hidden=on;$('endSession').hidden=!on;
-  if(on)$('sessInfo').innerHTML=`سهرة <b>${esc(clanName(S.session.clan))}</b> شغّالة<small>من ${esc(fmtTime(S.session.start))} · كل الألعاب لهون بتنحسب لهالسهرة</small>`;
-  else{if(!setupClan)setupClan=S.lastClan||null;$('sessInfo').innerHTML=`ما في سهرة شغّالة. اختار الكلان لتبلّش سهرة جديدة:`;
+  if(on)$('sessInfo').innerHTML=`سهرة <b>${esc(clanName(S.session.clan))}</b> شغّالة <small style="display:inline;color:var(--muted);font-weight:600">· من ${esc(fmtTime(S.session.start))}</small>`;
+  else{if(!setupClan)setupClan=S.lastClan||null;if(!(setupClan in CLANS))setupClan=null;$('sessInfo').textContent='الكلان:';
     $('clanSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===setupClan));}
 }
 const curCounts=()=>S.rounds.length&&S.hiddenStart!==S.start;
@@ -785,20 +819,23 @@ addEventListener('storage',e=>{if(e.key===KEY)staleCheck();});
 addEventListener('focus',()=>staleCheck());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)staleCheck();});
 let lastSave=0, winAt=0;
-const nm=t=>NAMES[t];
+// team label = the two players of that side («سيمون و طوني»); نحن/هنن only when a seat has no name
+function teamLabel(t,players){const P=players||S.players||[];const n=(t==='A'?[0,2]:[1,3]).map(i=>resolveName(P[i]||'').trim());return n.every(Boolean)?n.join(' و '):NAMES[t];}
+const nm=t=>teamLabel(t);
+const nmH=t=>esc(nm(t));
 const fmt=n=>Number.isInteger(n)?n:n.toFixed(1);
 
 function buildProjs(){
   const box=$('projs');box.innerHTML='';
   ['A','B'].forEach(t=>{
     const col=document.createElement('div');col.className='pcol '+(t==='A'?'us':'them');
-    let html=`<span class="ph">${nm(t)}</span><div class="pgrid">`;
+    let html=`<span class="ph">${nmH(t)}</span><div class="pgrid">`;
     PROJ.forEach(p=>{
       const n=cur.proj[t][p.k]||0;
       html+=`<button class="pchip${n?' on':''}" data-t="${t}" data-k="${p.k}" data-d="1" ${n>=p.max?'disabled':''} aria-label="${p.ar}، العدد ${n}">${p.ar}${n?`<span class="cnt">${n}</span>`:''}</button>`;
     });
     const any=PROJ.some(p=>cur.proj[t][p.k]);
-    html+=`</div><button class="pminus" data-t="${t}" data-clear="1" ${any?'':'hidden'}>امسح مشاريع ${nm(t)}</button>`;
+    html+=`</div><button class="pminus" data-t="${t}" data-clear="1" ${any?'':'hidden'}>امسح مشاريع ${nmH(t)}</button>`;
     col.innerHTML=html;box.appendChild(col);
   });
 }
@@ -817,11 +854,11 @@ function preview(){
   $('kabSeg').hidden=!cur.kaboot;
   $('abBlock').classList.toggle('dim',cur.kaboot);
   const opp=cur.buyer==='A'?'B':'A';
-  $('splitBuyer').innerHTML=`${nm(cur.buyer)} (المشتري): <b class="num">${cur.ab}</b>`;
-  $('splitOpp').innerHTML=`${nm(opp)}: <b class="num">${TOTAL-cur.ab}</b>`;
+  $('splitBuyer').innerHTML=`${nmH(cur.buyer)} (المشتري): <b class="num">${cur.ab}</b>`;
+  $('splitOpp').innerHTML=`${nmH(opp)}: <b class="num">${TOTAL-cur.ab}</b>`;
   const at=abFor==='buyer'?cur.buyer:opp;
-  $('abForOpp').innerHTML=`${nm(opp)}<small>مو مشتري</small>`;$('abForOpp').dataset.t=opp;$('abForOpp').setAttribute('aria-pressed',abFor==='opp');
-  $('abForBuyer').innerHTML=`${nm(cur.buyer)}<small>المشتري</small>`;$('abForBuyer').dataset.t=cur.buyer;$('abForBuyer').setAttribute('aria-pressed',abFor==='buyer');
+  $('abForOpp').innerHTML=`${nmH(opp)}<small>مو مشتري</small>`;$('abForOpp').dataset.t=opp;$('abForOpp').setAttribute('aria-pressed',abFor==='opp');
+  $('abForBuyer').innerHTML=`${nmH(cur.buyer)}<small>المشتري</small>`;$('abForBuyer').dataset.t=cur.buyer;$('abForBuyer').setAttribute('aria-pressed',abFor==='buyer');
   $('abLbl').textContent=`أكلات ${nm(at)}`;
   const r=scoreRound(cur);
   $('result').className='result '+r.status;
@@ -838,10 +875,10 @@ function render(){
       items.push(`<div class="ritem"><span class="no">${i+1}</span><div class="info"><b>ما حدا اشترى<span class="tag sk">Skip</span></b><small>وزّع: ${esc(dealt)}</small></div><span class="pt us">–</span><span class="pt them">–</span><button class="x" data-i="${i}" aria-label="امسح الجولة ${i+1}">✕</button></div>`);
       return;
     }
-    const projs=['A','B'].map(t=>PROJ.filter(p=>r.proj[t][p.k]).map(p=>(r.proj[t][p.k]>1?r.proj[t][p.k]+'× ':'')+p.ar).join('، ')).map((x,j)=>x?`${nm(j?'B':'A')}: ${x}`:'').filter(Boolean).join(' · ');
+    const projs=['A','B'].map(t=>PROJ.filter(p=>r.proj[t][p.k]).map(p=>(r.proj[t][p.k]>1?r.proj[t][p.k]+'× ':'')+p.ar).join('، ')).map((x,j)=>x?`${nmH(j?'B':'A')}: ${x}`:'').filter(Boolean).join(' · ');
     const tag=s.status==='kab'?'<span class="tag kab">كبوت</span>':s.status==='fail'?'<span class="tag fail">نامت</span>':'';
     const sub=[s.status==='kab'?'':`${r.ab} / ${TOTAL-r.ab}`,projs,`وزّع: ${esc(dealt)}`].filter(Boolean).join(' · ');
-    items.push(`<div class="ritem"><span class="no">${i+1}</span><div class="info"><b>${nm(r.buyer)}${tag}</b>${sub?`<small class="num">${sub}</small>`:''}</div><span class="pt us">${fmt(s.A)}</span><span class="pt them">${fmt(s.B)}</span><button class="x" data-i="${i}" aria-label="امسح الجولة ${i+1}">✕</button></div>`);
+    items.push(`<div class="ritem"><span class="no">${i+1}</span><div class="info"><b>${nmH(r.buyer)}${tag}</b>${sub?`<small class="num">${sub}</small>`:''}</div><span class="pt us">${fmt(s.A)}</span><span class="pt them">${fmt(s.B)}</span><button class="x" data-i="${i}" aria-label="امسح الجولة ${i+1}">✕</button></div>`);
   });
   box.innerHTML=items.reverse().join('');
   $('empty').hidden=!!S.rounds.length;$('colhead').hidden=!S.rounds.length;
@@ -860,6 +897,12 @@ function render(){
   $('entry').hidden=done;$('dealerBox').hidden=done;
   $('roundNo').textContent='الجولة '+(S.rounds.length+1);
   // players + dealer
+  try{const LA=nm('A'),LB=nm('B');
+    document.querySelector('#tA .tn').textContent=LA;document.querySelector('#tB .tn').textContent=LB;
+    $('buyA').textContent=LA;$('buyB').textContent=LB;$('kabA').textContent=LA;$('kabB').textContent=LB;
+    const r2=document.querySelectorAll('.res2 span');if(r2.length>1){r2[0].textContent=LA;r2[1].textContent=LB;}
+    const ch=document.querySelectorAll('#colhead span');if(ch.length>3){ch[2].textContent=LA;ch[3].textContent=LB;}
+  }catch(e){}
   try{$('testBadge').hidden=S.gameClan!=='test';drawTables();}catch(e){}
   $('plA').textContent=`${pName(0)} و ${pName(2)}`;$('plB').textContent=`${pName(1)} و ${pName(3)}`;
   const d=dealerIdx();
@@ -1058,7 +1101,7 @@ function renderDays(all){
   const cc={};all.forEach(x=>{const c=x.g.clan||'general';cc[c]=(cc[c]||0)+1;});
   if(!(statsClan in CLANS))statsClan='all';
   const cbtn=(k,l)=>`<button data-clan="${k}" aria-pressed="${statsClan===k}">${l}</button>`;
-  $('clanFilter').innerHTML=cbtn('all','الكل')+cbtn('sharika','شركة')+cbtn('anshakhde','انشخدة')+cbtn('general','عامة');
+  $('clanFilter').innerHTML=cbtn('all','الكل')+cbtn('sharika','شركة')+cbtn('anshakhde','انشخدة');
   // session folders (for the chosen clan)
   const inClan=all.filter(x=>statsClan==='all'||(x.g.clan||'general')===statsClan);
   const counts={};inClan.forEach(x=>{const k=x.g.session?String(x.g.session):'none';counts[k]=(counts[k]||0)+1;});
@@ -1493,6 +1536,7 @@ function buildSetup(){
   try{fillKnownNames();}catch(e){}
   [0,1,2,3].forEach(i=>{$('p'+i).value=S.players[i]||'';});
   drawFirst();
+  try{drawTeamNote();closePick();}catch(e){}
   try{drawSession();}catch(e){}
   $('cancelSetup').hidden=!tableRunning(S);try{$('occConfirm').hidden=true;}catch(e){}
 }
@@ -1500,6 +1544,41 @@ function drawFirst(){
   $('firstDealer').innerHTML=[0,1,2,3].map(i=>{const n=($('p'+i).value||'').trim();return `<button data-i="${i}" aria-pressed="${i===setupDealer}">${SEATS[i]}${n?`<small>${esc(n)}</small>`:''}</button>`;}).join('');
 }
 [0,1,2,3].forEach(i=>$('p'+i).addEventListener('input',drawFirst));
+// ---- quick name picker for the seats (the regular players first, then other known names) ----
+const FAV_NAMES=['سيمون','طوني','حنو','فادي','سليم','مقديس','قانونجي','ناجي','شامو','بشار'];
+let pickSeat=null;
+function drawTeamNote(){const v=i=>($('p'+i).value||'').trim();
+  $('noteA').textContent=v(0)&&v(2)?`${v(0)} و ${v(2)}`:'تحت + فوق';
+  $('noteB').textContent=v(1)&&v(3)?`${v(1)} و ${v(3)}`:'يمين + يسار';}
+function pickNames(i){
+  const taken=new Set([0,1,2,3].filter(j=>j!==i).map(j=>norm(resolveName($('p'+j).value||''))).filter(Boolean));
+  let known=[];try{known=allPlayers().map(x=>x.name);}catch(e){}
+  const seen=new Set(),out=[];
+  FAV_NAMES.concat(known).forEach((n,k)=>{const id=norm(resolveName(n));if(!id||seen.has(id)||taken.has(id))return;seen.add(id);out.push({n:resolveName(n)||n,fav:k<FAV_NAMES.length});});
+  return out;}
+function openPick(i){
+  pickSeat=i;const cur=($('p'+i).value||'').trim();
+  $('npSeat').textContent=`مين قاعد ${SEATS[i]}؟`;
+  $('npChips').innerHTML=pickNames(i).map(x=>`<button data-name="${esc(x.n)}"${x.fav?' class="fav"':''}>${esc(x.n)}</button>`).join('')+(cur?`<button data-clear="1">✕ فضّي المحل</button>`:'');
+  $('namePick').hidden=false;
+  document.querySelectorAll('#setup .seat input').forEach(el=>el.style.outline='');$('p'+i).style.outline='2px solid var(--gold)';}
+function closePick(){pickSeat=null;$('namePick').hidden=true;document.querySelectorAll('#setup .seat input').forEach(el=>el.style.outline='');}
+function setSeat(i,v){const el=$('p'+i);el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));}
+[0,1,2,3].forEach(i=>{const el=$('p'+i);
+  el.addEventListener('input',drawTeamNote);
+  el.addEventListener('click',()=>{if(el.readOnly)openPick(i);});
+  el.addEventListener('focus',()=>{if(el.readOnly)openPick(i);});
+  el.addEventListener('blur',()=>{if(!el.readOnly){el.readOnly=true;el.value=el.value.trim().replace(/\s+/g,' ');drawTeamNote();drawFirst();}});
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();el.blur();}});});
+$('npChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||pickSeat==null)return;const i=pickSeat;
+  if(b.dataset.clear){setSeat(i,'');openPick(i);return;}
+  setSeat(i,b.dataset.name);
+  const next=[1,2,3,4].map(k=>(i+k)%4).find(j=>!($('p'+j).value||'').trim());
+  if(next!=null)openPick(next);else closePick();});
+$('npType').onclick=()=>{if(pickSeat==null)return;const el=$('p'+pickSeat);closePick();el.readOnly=false;el.focus();try{el.select();}catch(e){}};
+$('npClose').onclick=closePick;
+document.addEventListener('click',e=>{if($('namePick').hidden)return;if(e.target.closest('#namePick')||e.target.closest('#setup .seat input'))return;closePick();},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('namePick').hidden)closePick();});
 $('firstDealer').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setupDealer=+b.dataset.i;drawFirst();});
 // a running game: started, has rounds, not finished, not hidden
 function tableRunning(g){return !!(g&&g.started&&g.start&&g.rounds&&g.rounds.length&&g.hiddenStart!==g.start&&!totals(g.rounds).done);}
@@ -1510,7 +1589,7 @@ function drawContinue(){
   const ids=TABLE_IDS.filter(t=>tableRunning(tableGame(t)));
   box.hidden=!ids.length;
   box.innerHTML=ids.map(t=>{const g=tableGame(t),tt=totals(g.rounds),pl=(g.players||[]).map(x=>resolveName(x)).filter(Boolean);
-    return `<button class="contbtn" data-cont="${t}"><span>كمّل اللعبة · ${tableName(t)}</span><span class="cscore">نحن ${fmt(tt.A)} – ${fmt(tt.B)} هنن</span>${pl.length?`<small>${esc(pl.join('، '))}</small>`:''}</button>`;}).join('');
+    return `<button class="contbtn" data-cont="${t}"><span>كمّل اللعبة · ${tableName(t)}</span><span class="cscore">${esc(teamLabel('A',g.players))} ${fmt(tt.A)} – ${fmt(tt.B)} ${esc(teamLabel('B',g.players))}</span></button>`;}).join('');
 }
 function drawCancel(){try{$('cancelGame').hidden=!tableRunning(S);if(!tableRunning(S))$('cancelConfirm').hidden=true;}catch(e){}}
 $('contList').addEventListener('click',e=>{const b=e.target.closest('[data-cont]');if(!b)return;const t=b.dataset.cont;
@@ -1535,10 +1614,12 @@ $('startGame').onclick=()=>{
   if(staleCheck())return;
   // this table still has an unfinished game: ask (cancel it, or use another table) instead of replacing it
   if(tableRunning(S)&&!occPending){const tt=totals(S.rounds),t=freeTable();
-    $('occText').innerHTML=`على ${esc(tableName(TABLE))} في لعبة لسا ما خلصت (نحن ${fmt(tt.A)} – ${fmt(tt.B)} هنن). شو بدك تعمل؟`;
+    $('occText').innerHTML=`على ${esc(tableName(TABLE))} في لعبة لسا ما خلصت (${esc(nm('A'))} ${fmt(tt.A)} – ${fmt(tt.B)} ${esc(nm('B'))}). شو بدك تعمل؟`;
     $('occOther').hidden=!t;if(t)$('occOther').textContent='ابدأ على '+tableName(t)+' (اللعبة التانية بتضل)';
     $('occConfirm').hidden=false;try{$('occConfirm').scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}return;}
   occPending=false;
+  if(setupTest&&!testOk){$('testConfirm').hidden=false;try{$('testConfirm').scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}return;}
+  testOk=false;$('testConfirm').hidden=true;
   if(!S.session&&!setupTest){if(!setupClan){toast('اختار الكلان أول شي: شركة أو انشخدة');$('sessBlock').scrollIntoView({behavior:'smooth',block:'center'});return;}
     S.session={id:Date.now(),clan:setupClan,start:Date.now()};S.lastClan=setupClan;}
   if(curCounts()){const g=snapshot();delete g.current;S.history.push(g);NET.pendingGame=g;outboxAdd(g);}
@@ -1548,7 +1629,9 @@ $('startGame').onclick=()=>{
   render();window.scrollTo({top:0});
 };
 $('cancelSetup').onclick=()=>{if(!tableRunning(S))return;atSetup=false;render();window.scrollTo({top:0});};
-$('testToggle').onclick=()=>{setupTest=!setupTest;drawSession();};
+$('testToggle').onclick=()=>{setupTest=!setupTest;testOk=false;$('testConfirm').hidden=true;drawSession();};
+$('testYes').onclick=()=>{testOk=true;$('startGame').click();};
+$('testNo').onclick=()=>{setupTest=false;testOk=false;$('testConfirm').hidden=true;drawSession();$('startGame').click();};
 $('clanSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setupClan=b.dataset.c;drawSession();});
 $('endSession').onclick=()=>{if(staleCheck())return;endSession();};
 $('endSession2').onclick=()=>{if(staleCheck())return;endSession();};
