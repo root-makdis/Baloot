@@ -687,6 +687,7 @@ const TOTAL=162, TARGET=106, NAMES={A:'نحن',B:'هنن'};
 const r10=a=>Math.floor(a/10)+(a%10>=7?1:0);
 const projSum=c=>PROJ.reduce((s,p)=>s+(c[p.k]||0)*p.v,0);
 
+const TIE_RULE_FROM=1796641541000; // 81–81 rule live since this moment
 function scoreRound(r){
   if(r.skip) return {A:0,B:0,status:'skip'};
   const pA=projSum(r.proj.A), pB=projSum(r.proj.B);
@@ -706,7 +707,8 @@ function scoreRound(r){
   const ab={}; ab[buyer]=r.ab; ab[opp]=TOTAL-r.ab;
   const pj={A:pA,B:pB};
   // exact 81–81 with no projects on either side is a normal result (8–8), any other tie the buyer fails
-  const cleanTie=pA===0&&pB===0&&ab[buyer]===ab[opp];
+  // the 81–81 rule only applies to rounds played from its introduction on; older rounds keep their original result
+  const cleanTie=pA===0&&pB===0&&ab[buyer]===ab[opp]&&(!r.t||r.t>=TIE_RULE_FROM);
   if(ab[buyer]+pj[buyer] > ab[opp]+pj[opp] || cleanTie){
     // team with most cards is rounded, the other team gets the rest of 16
     const hi=ab.A>=ab.B?'A':'B', lo=hi==='A'?'B':'A', pts={};
