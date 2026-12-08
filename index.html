@@ -2496,9 +2496,10 @@ $('pdetail').addEventListener('click',async e=>{
 });
 
 // ===================== 🎲 team draw (قرعة): who is here tonight → random pairs over the tables =====================
-const DRAW_KEY='baloot-draw';
-let DRAW=(()=>{try{const d=JSON.parse(localStorage.getItem(DRAW_KEY));if(d&&Array.isArray(d.present))return d;}catch(e){}return {present:[],extra:[],res:null};})();
-const drawSave=()=>{try{localStorage.setItem(DRAW_KEY,JSON.stringify(DRAW));}catch(e){}};
+// the draw lives only in memory: nothing is kept after the app closes
+try{localStorage.removeItem('baloot-draw');}catch(e){}
+let DRAW={present:[],extra:[],res:null};
+const drawSave=()=>{};
 const drawSheet=document.createElement('div');drawSheet.className='sheet';drawSheet.id='drawSheet';drawSheet.hidden=true;
 drawSheet.innerHTML=`<div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="drawTitle">
   <h3 id="drawTitle">🎲 قرعة الفرق</h3>
@@ -2508,6 +2509,7 @@ drawSheet.innerHTML=`<div class="sheetbox" role="dialog" aria-modal="true" aria-
   <div class="drawcount" id="drawCount" aria-live="polite"></div>
   <div class="drawres" id="drawRes"></div>
   <div class="sheetbtns"><button class="go" id="drawGo">🎲 اعمل القرعة</button><button id="drawClose">سكّر</button></div>
+  <button class="ghost" id="drawClear" hidden>🧹 امسح القرعة ونقّي من جديد</button>
 </div>`;
 document.body.appendChild(drawSheet);
 function drawPool(){
@@ -2523,6 +2525,7 @@ function drawDraw(fresh){
   $('drawCount').textContent=n<4?(n?`${n} موجودين · لازم 4 عالأقل`:'ما نقّيت حدا لسا')
     :`${n} موجودين · ${t} ${t===1?'طاولة':'طاولات'}${wait?` · ${wait} بيستنّو`:''}`;
   $('drawGo').disabled=n<4;$('drawGo').textContent=DRAW.res?'🎲 قرعة جديدة':'🎲 اعمل القرعة';
+  $('drawClear').hidden=!(DRAW.res||n);
   const r=DRAW.res;
   if(!r){$('drawRes').innerHTML='';return;}
   const team=(cls,a,b)=>`<div class="drawteam ${cls}"><span class="avpair">${avHTML(a)}${avHTML(b)}</span><span dir="auto">${esc(a)} + ${esc(b)}</span></div>`;
@@ -2534,12 +2537,17 @@ function drawDraw(fresh){
     +`<button class="ghost" id="drawShare">📤 شارك القرعة</button>`;
 }
 function rnd(n){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n;}catch(e){return Math.floor(Math.random()*n);}}
-function doDraw(){
-  const L=DRAW.present.map(n=>resolveName(n));
+const teamKeys=r=>{const k=new Set();if(r)r.tables.forEach(p=>{[[p[0],p[1]],[p[2],p[3]]].forEach(m=>k.add(m.map(norm).sort().join('|')));});return k;};
+function shuffled(){const L=DRAW.present.map(n=>resolveName(n));
   for(let i=L.length-1;i>0;i--){const j=rnd(i+1);[L[i],L[j]]=[L[j],L[i]];}
-  const t=tblCount(L.length),tables=[];
-  for(let i=0;i<t;i++)tables.push(L.slice(i*4,i*4+4));
-  DRAW.res={tables,wait:L.slice(t*4),at:Date.now()};drawSave();drawDraw(true);
+  const t=tblCount(L.length),tables=[];for(let i=0;i<t;i++)tables.push(L.slice(i*4,i*4+4));
+  return {tables,wait:L.slice(t*4),at:Date.now()};}
+function doDraw(){
+  // a new draw must really be new: as few teams as possible the same as last time
+  const old=teamKeys(DRAW.res);let best=null,bestSame=1e9;
+  for(let k=0;k<200&&bestSame>0;k++){const r=shuffled();const same=[...teamKeys(r)].filter(x=>old.has(x)).length;if(same<bestSame){best=r;bestSame=same;}}
+  DRAW.res=best;drawDraw(true);
+  try{$('drawRes').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}
   try{navigator.vibrate&&navigator.vibrate(30);}catch(e){}
 }
 function drawText(){const r=DRAW.res;if(!r)return '';
@@ -2573,6 +2581,7 @@ $('drawRes').addEventListener('click',async e=>{
     try{await navigator.clipboard.writeText(t);toast('انتسخت القرعة، الصقها بواتساب');}catch(err){toast('ما قدرت إنسخ');}}
 });
 $('drawClose').onclick=()=>{drawSheet.hidden=true;};
+$('drawClear').onclick=()=>{DRAW={present:[],extra:[],res:null};drawDraw(false);toast('🧹 انمسحت القرعة');};
 drawSheet.addEventListener('click',e=>{if(e.target===drawSheet)drawSheet.hidden=true;});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!drawSheet.hidden)drawSheet.hidden=true;});
 
