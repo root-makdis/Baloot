@@ -676,6 +676,25 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 :root[data-skin] .plist{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 :root[data-skin="marina"] .plist{background:rgba(4,58,74,.7);border-color:rgba(255,255,255,.28)}
 :root[data-skin="xmas"] .plist{background:rgba(70,6,16,.82)}
+/* bottom menu bar */
+.botnav{position:fixed;left:0;right:0;bottom:0;z-index:55;display:flex;justify-content:center;pointer-events:none}
+.botnav .in{pointer-events:auto;width:min(560px,100%);display:grid;grid-template-columns:repeat(5,1fr);align-items:end;gap:2px;
+  padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);border-radius:22px 22px 0 0;
+  background:color-mix(in srgb,var(--felt) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 -8px 24px rgba(0,0,0,.35)}
+.botnav button{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:var(--muted);font-weight:800;font-size:.72rem;padding:6px 0 2px;position:relative;min-width:0}
+.botnav button svg{width:24px;height:24px}
+.botnav button[aria-current="true"]{color:var(--gold)}
+.botnav button[aria-current="true"]::before{content:"";position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:28px;height:3px;border-radius:0 0 3px 3px;background:var(--gold)}
+.botnav .play{margin-top:-26px}
+.botnav .play i{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--gold) 70%,#fff),var(--gold) 55%,color-mix(in srgb,var(--gold) 70%,#000));
+  color:var(--gold-ink);box-shadow:0 0 0 5px color-mix(in srgb,var(--felt) 90%,transparent),0 6px 18px rgba(0,0,0,.45)}
+.botnav .play i svg{width:28px;height:28px}
+.botnav .play[aria-current="true"]::before{display:none}
+.botnav button:active{transform:scale(.94)}
+body.hasnav .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+body.hasnav #toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+body.hasnav .gamefoot .footbtn,body.hasnav .setupfoot{display:none!important}
+body.hasnav .gamefoot:not(:has(.lockinfo:not([hidden]))){display:none}
 .mvnote{margin:-6px 0 0;text-align:center;font-size:.8rem;font-weight:700;color:var(--muted)}
 .mvnote[hidden]{display:none}
 .pwho{display:flex;align-items:center;gap:12px;min-width:0}
@@ -757,7 +776,7 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
       <span class="lbl">مين يوزّع أول؟</span>
       <div class="seg4" id="firstDealer"></div>
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="ghost openStats">الإحصائيات</button><button class="ghost openSettings">الإعدادات</button></div>
+    <div class="setupfoot" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="ghost openStats">الإحصائيات</button><button class="ghost openSettings">الإعدادات</button></div>
   </section>
 
   <div id="game" style="display:contents">
@@ -2705,6 +2724,43 @@ window.onlineInit=(api,db,auth)=>{_oi(api,db,auth);
   // logging in or out with the code shows or hides the edit buttons
   try{api.onAuthStateChanged(auth,u=>{if(!u)renaming=null;setTimeout(()=>{try{if(view==='stats')renderStats();}catch(e){}},0);});}catch(e){}
 };
+
+// ===================== bottom menu bar =====================
+{
+const ic={
+  rank:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>',
+  teams:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c2.8.3 5 2.6 5 5.8"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C9 6 4 8.5 4 13a4.5 4.5 0 0 0 7 3.7c-.2 2-1 3.6-2.5 5.3h7c-1.5-1.7-2.3-3.3-2.5-5.3A4.5 4.5 0 0 0 20 13c0-4.5-5-7-8-11z"/></svg>',
+  draw:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="7" width="12" height="12" rx="2.5"/><path d="M9 7l2.2-3.6a2 2 0 0 1 2.7-.7l6.3 3.7a2 2 0 0 1 .7 2.7L17 15"/><circle cx="7" cy="11" r="1" fill="currentColor"/><circle cx="11" cy="15" r="1" fill="currentColor"/></svg>',
+  more:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'};
+const nav=document.createElement('nav');nav.className='botnav';nav.setAttribute('aria-label','القائمة');
+nav.innerHTML=`<div class="in">
+  <button data-nav="rank">${ic.rank}<span>الترتيب</span></button>
+  <button data-nav="teams">${ic.teams}<span>الفرق</span></button>
+  <button data-nav="play" class="play"><i>${ic.play}</i><span>اللعبة</span></button>
+  <button data-nav="draw">${ic.draw}<span>القرعة</span></button>
+  <button data-nav="more">${ic.more}<span>الإعدادات</span></button></div>`;
+document.body.appendChild(nav);document.body.classList.add('hasnav');
+const top0=()=>window.scrollTo({top:0});
+function goStats(tab){if(view!=='stats'&&S.session){statsClan=S.session.clan;statsDay=String(S.session.id);}statsTab=tab;view='stats';render();top0();}
+nav.addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(!b)return;const k=b.dataset.nav;
+  try{if(!drawSheet.hidden&&k!=='draw')drawSheet.hidden=true;}catch(err){}
+  if(k==='rank')goStats('players');
+  else if(k==='teams')goStats('teams');
+  else if(k==='play'){view='game';render();top0();}
+  else if(k==='draw'){if(view!=='game'){view='game';render();top0();}openDraw();}
+  else if(k==='more'){view='settings';render();top0();}
+  navSync();});
+function navSync(){const cur=(()=>{try{if(!drawSheet.hidden)return 'draw';}catch(e){}
+    return view==='stats'?(statsTab==='players'?'rank':'teams'):view==='settings'?'more':'play';})();
+  nav.querySelectorAll('[data-nav]').forEach(b=>b.setAttribute('aria-current',b.dataset.nav===cur?'true':'false'));}
+const _rN=render;render=function(){_rN.apply(this,arguments);try{navSync();}catch(e){}};
+new MutationObserver(navSync).observe(drawSheet,{attributes:true,attributeFilter:['hidden']});
+const _ts=$('tabTeams').onclick,_tp=$('tabPlayers').onclick;
+$('tabTeams').onclick=function(){_ts.apply(this,arguments);navSync();};$('tabPlayers').onclick=function(){_tp.apply(this,arguments);navSync();};
+navSync();
+}
+
 }
 </script>
 
