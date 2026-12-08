@@ -923,7 +923,6 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
     </div>
     <div id="playerStats" hidden style="display:flex;flex-direction:column;gap:14px">
       <div class="dupbox" id="dupBox" hidden></div>
-      <p class="ptsnote">الترتيب بالنقاط: كل ربح = +2، كل خسارة = −1</p>
       <div class="podium" id="podium" hidden></div>
       <p class="mvnote" id="mvNote" hidden></p>
       <div class="plist" id="plist"></div>
@@ -933,7 +932,6 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
     </div>
     <div id="teamStats" style="display:flex;flex-direction:column;gap:16px">
     <h2 class="sh">ترتيب الفرق</h2>
-    <p class="ptsnote">الفريق = التنين يلي لعبو سوا. الترتيب بالنقاط: كل ربح = +2، كل خسارة = −1</p>
     <p class="mvnote" id="mvNote2" hidden></p>
     <div class="plist pairlist" id="pairList"></div>
     <div class="pdetail" id="pairDetail" hidden></div>
@@ -1295,7 +1293,7 @@ function rankMoves(entries,tableFn){
 function mvHTML(before,id,i){if(!before)return '';if(!(id in before))return '';
   const d=before[id]-i;if(!d)return '';
   return d>0?`<span class="mv up" aria-label="طلع ${d}">▲${d}</span>`:`<span class="mv down" aria-label="نزل ${-d}">▼${-d}</span>`;}
-function mvNote(el,before){try{$(el).hidden=!before;$(el).textContent=before?'▲▼ قديش طلع أو نزل بالترتيب من قبل آخر سهرة':'';}catch(e){}}
+function mvNote(el,before){try{$(el).hidden=true;}catch(e){}}
 // everyone with a name is always in the list: the regulars, everyone who ever played, everyone with a photo.
 // Players without games in this view go to the bottom (alphabetical), without a rank.
 function allNames(){const out=[];
