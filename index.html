@@ -1251,7 +1251,7 @@ function rankMoves(entries,tableFn){
   const prev=entries.filter(x=>sessOf(x.g)!==last);if(!prev.some(x=>x.g.rounds&&totals(x.g.rounds).done))return null;
   const before={};tableFn(prev).forEach((p,i)=>{before[p.id]=i;});
   return before;}
-function mvHTML(before,id,i){if(!before)return '';if(!(id in before))return '<span class="mv new">جديد</span>';
+function mvHTML(before,id,i){if(!before)return '';if(!(id in before))return '';
   const d=before[id]-i;if(!d)return '';
   return d>0?`<span class="mv up" aria-label="طلع ${d}">▲${d}</span>`:`<span class="mv down" aria-label="نزل ${-d}">▼${-d}</span>`;}
 function mvNote(el,before){try{$(el).hidden=!before;$(el).textContent=before?'▲▼ قديش طلع أو نزل بالترتيب من قبل آخر سهرة':'';}catch(e){}}
