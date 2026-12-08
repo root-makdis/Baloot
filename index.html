@@ -1208,6 +1208,8 @@ function playerTable(entries){
   return Object.values(P).map(p=>Object.assign(p,{rate:p.done?p.wins/p.done:0,points:ptsOf(p.wins,p.losses)})).sort(rankCmp);
 }
 // ---- avatars: a photo (from the cloud, avatars/{id}) or a coloured circle with the first letter ----
+// names and photos can only be changed on a phone opened with the code
+const canEdit=()=>{try{return !NET.api||NET.unlocked;}catch(e){return true;}};
 let AVS={};   // doc id -> {p:player id, name, img:'data:image/jpeg;base64,…', at}
 function avImg(name){const id=pid(name);if(!id)return null;let alt=null;
   for(const k in AVS){const a=AVS[k];if(!a||typeof a.img!=='string')continue;if(a.p===id)return a.img;if(!alt&&pid(a.name||'')===id)alt=a.img;}return alt;}
@@ -1252,8 +1254,8 @@ function renderPlayers(entries){
   const best=partners[0];
   const hasPhoto=!!avImg(p.name);
   $('pdetail').innerHTML=`<div class="phead withav"><span class="pwho">${avHTML(p.name,'lg')}<b>${esc(p.name)}</b></span><span>${p.done?pct(p.rate)+' فوز':'ما خلص ولا لعبة'}</span></div>
-    <div class="avbtns"><button class="ghost" data-photo="${esc(p.name)}">📷 ${hasPhoto?'غيّر الصورة':'حط صورة'}</button>${hasPhoto?`<button class="ghost" data-unphoto="${esc(p.name)}">🗑 شيل الصورة</button>`:''}</div>
-    ${renaming===p.id?renameEditor(p):`<button class="renbtn" data-ren="${esc(p.id)}">✏️ تعديل الاسم أو دمجو مع اسم تاني</button>`}
+    ${canEdit()?`<div class="avbtns"><button class="ghost" data-photo="${esc(p.name)}">📷 ${hasPhoto?'غيّر الصورة':'حط صورة'}</button>${hasPhoto?`<button class="ghost" data-unphoto="${esc(p.name)}">🗑 شيل الصورة</button>`:''}</div>
+    ${renaming===p.id?renameEditor(p):`<button class="renbtn" data-ren="${esc(p.id)}">✏️ تعديل الاسم أو دمجو مع اسم تاني</button>`}`:''}
     <div class="wlbar" aria-hidden="true"><i class="w" style="flex:${p.wins||0}"></i><i class="l" style="flex:${p.losses||0}"></i>${p.done?'':'<i class="n" style="flex:1"></i>'}</div>
     <div class="tiles">${[
       tile('النقاط',`<span class="${p.points>0?'us':p.points<0?'them':''}">${signed(p.points)}</span>`),
@@ -1355,6 +1357,7 @@ function renameEditor(p){
 function renderDupes(){
   const L=allPlayers(), seen=S.notDup||{}, pairs=[], T=playedTogether();
   for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(similar(a.name,b.name)&&!T.has(a.id+'|'+b.id)&&!seen[pairKey(a.name,b.name)])pairs.push(a.games>=b.games?[a,b]:[b,a]);}
+  if(!canEdit())pairs.length=0;
   $('dupBox').hidden=!pairs.length;
   $('dupBox').innerHTML=pairs.length?`<b>يمكن نفس الشخص؟</b>`+pairs.slice(0,5).map(([keep,drop])=>`<div class="duprow"><span>«${esc(drop.name)}» و «${esc(keep.name)}»</span>
     <button class="dupyes" data-from="${esc(drop.name)}" data-to="${esc(keep.name)}">ادمج بـ «${esc(keep.name)}»</button><button class="dupno" data-a="${esc(drop.name)}" data-b="${esc(keep.name)}">لأ</button></div>`).join(''):'';
@@ -1362,7 +1365,7 @@ function renderDupes(){
 function renderAliases(){
   const A=S.aliases||{}, ks=Object.keys(A);
   $('aliasBox').hidden=!ks.length;
-  $('aliasBox').innerHTML=ks.length?`<span class="lbl">الأسامي المدموجة</span>`+ks.map(k=>`<div class="arow"><span><bdi>${esc((S.aliasLabel||{})[k]||k)}</bdi> ← <b>${esc(resolveName(A[k]))}</b></span><button data-unalias="${esc(k)}">فكّ الدمج</button></div>`).join(''):'';
+  $('aliasBox').innerHTML=ks.length?`<span class="lbl">الأسامي المدموجة</span>`+ks.map(k=>`<div class="arow"><span><bdi>${esc((S.aliasLabel||{})[k]||k)}</bdi> ← <b>${esc(resolveName(A[k]))}</b></span>${canEdit()?`<button data-unalias="${esc(k)}">فكّ الدمج</button>`:''}</div>`).join(''):'';
 }
 function fillKnownNames(){
   const L=allPlayers().filter((p,i,a)=>a.findIndex(q=>q.id===p.id)===i).sort((a,b)=>b.games-a.games);$('knownNames').innerHTML=L.map(p=>`<option value="${esc(p.name)}"></option>`).join('');}
@@ -2591,6 +2594,8 @@ window.onlineInit=(api,db,auth)=>{_oi(api,db,auth);
   try{api.onSnapshot(api.collection(db,'avatars'),snap=>{const m={};
     snap.docs.forEach(d=>{const v=d.data();if(v&&typeof v.img==='string'&&v.img.startsWith('data:image/'))m[d.id]=v;});
     AVS=m;avRefresh();},e=>console.warn('avatars',e));}catch(e){}
+  // logging in or out with the code shows or hides the edit buttons
+  try{api.onAuthStateChanged(auth,u=>{if(!u)renaming=null;setTimeout(()=>{try{if(view==='stats')renderStats();}catch(e){}},0);});}catch(e){}
 };
 }
 </script>
