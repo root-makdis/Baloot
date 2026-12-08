@@ -609,6 +609,8 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .prow .pm{display:flex;flex-direction:column;align-items:center;justify-content:center}
 .mv{display:block;font-size:.68rem;font-weight:900;line-height:1;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mv.up{color:var(--us)} .mv.down{color:var(--them)} .mv.new{color:var(--gold);font-size:.6rem}
+.prow.none{opacity:.72}
+.prow.none .pbar{visibility:hidden}
 .mvnote{margin:-6px 0 0;text-align:center;font-size:.8rem;font-weight:700;color:var(--muted)}
 .mvnote[hidden]{display:none}
 .pwho{display:flex;align-items:center;gap:12px;min-width:0}
@@ -1236,17 +1238,29 @@ function mvHTML(before,id,i){if(!before)return '';if(!(id in before))return '<sp
   const d=before[id]-i;if(!d)return '';
   return d>0?`<span class="mv up" aria-label="طلع ${d}">▲${d}</span>`:`<span class="mv down" aria-label="نزل ${-d}">▼${-d}</span>`;}
 function mvNote(el,before){try{$(el).hidden=!before;$(el).textContent=before?'▲▼ قديش طلع أو نزل بالترتيب من قبل آخر سهرة':'';}catch(e){}}
+// everyone with a name is always in the list: the regulars, everyone who ever played, everyone with a photo.
+// Players without games in this view go to the bottom (alphabetical), without a rank.
+function allNames(){const out=[];
+  FAV_NAMES.forEach(n=>out.push(n));
+  try{allGames().forEach(g=>(g.players||[]).forEach(n=>out.push(n)));}catch(e){}
+  Object.values(AVS).forEach(a=>{if(a&&a.name)out.push(a.name);});
+  return out;}
+function withEveryone(list){const have=new Set(list.map(p=>p.id)),extra=[];
+  allNames().forEach(raw=>{const name=pname(raw),id=pid(raw);if(!id||have.has(id))return;have.add(id);
+    extra.push({id,name,games:0,done:0,wins:0,losses:0,pts:0,ptsAgainst:0,bought:0,fails:0,kab:0,proj:0,dealt:0,dealtKnown:false,partners:{},rate:0,points:0,none:true});});
+  extra.sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+  return list.concat(extra);}
 function renderPlayers(entries){
-  const list=playerTable(entries), pct=x=>Math.round(x*100)+'%';
+  const list=withEveryone(playerTable(entries)), pct=x=>Math.round(x*100)+'%';
   const before=rankMoves(entries,e=>playerTable(e));mvNote('mvNote',before);
   if(statsPlayer&&!list.some(p=>p.id===statsPlayer))statsPlayer=null;
   renderDupes();renderAliases();
   const medal=i=>['🥇','🥈','🥉'][i]||`<span class="rk">${i+1}</span>`;
-  $('plist').innerHTML=list.length?list.map((p,i)=>`<button class="prow hasav${statsPlayer===p.id?' on':''}" data-id="${esc(p.id)}">
-      <span class="pm">${medal(i)}${mvHTML(before,p.id,i)}</span>
+  $('plist').innerHTML=list.length?list.map((p,i)=>`<button class="prow hasav${p.none?' none':''}${statsPlayer===p.id?' on':''}" data-id="${esc(p.id)}">
+      <span class="pm">${p.none?'<span class="rk">–</span>':medal(i)+mvHTML(before,p.id,i)}</span>
       ${avHTML(p.name)}
-      <span class="pinfo"><span class="pn" dir="auto">${esc(p.name)}</span><span class="psub"><b class="us">${p.wins}</b>–<b class="them">${p.losses}</b> · ${p.done?pct(p.rate):'–'}</span></span>
-      <span class="ppts ${p.points>0?'pos':p.points<0?'neg':''}">${signed(p.points)}<small>نقطة</small></span>
+      <span class="pinfo"><span class="pn" dir="auto">${esc(p.name)}</span>${p.none?'<span class="psub">ما لعب لسا</span>':`<span class="psub"><b class="us">${p.wins}</b>–<b class="them">${p.losses}</b> · ${p.done?pct(p.rate):'–'}</span>`}</span>
+      ${p.none?'<span></span>':`<span class="ppts ${p.points>0?'pos':p.points<0?'neg':''}">${signed(p.points)}<small>نقطة</small></span>`}
       <i class="pbar"><i style="width:${p.done?Math.round(p.rate*100):0}%"></i></i></button>`).join('')
     :'<div class="empty">ما في لاعبين بهالفترة. اكتبوا الأسامي ببداية اللعبة.</div>';
   const p=list.find(x=>x.id===statsPlayer);
@@ -1257,7 +1271,7 @@ function renderPlayers(entries){
   const partners=Object.values(p.partners).filter(m=>m.done).sort((a,b)=>b.wins/b.done-a.wins/a.done||b.wins-a.wins);
   const best=partners[0];
   const hasPhoto=!!avImg(p.name);
-  $('pdetail').innerHTML=`<div class="phead withav"><span class="pwho">${avHTML(p.name,'lg')}<b>${esc(p.name)}</b></span><span>${p.done?pct(p.rate)+' فوز':'ما خلص ولا لعبة'}</span></div>
+  $('pdetail').innerHTML=`<div class="phead withav"><span class="pwho">${avHTML(p.name,'lg')}<b>${esc(p.name)}</b></span><span>${p.done?pct(p.rate)+' فوز':p.none?'ما لعب لسا':'ما خلص ولا لعبة'}</span></div>
     ${canEdit()?`<div class="avbtns"><button class="ghost" data-photo="${esc(p.name)}">📷 ${hasPhoto?'غيّر الصورة':'حط صورة'}</button>${hasPhoto?`<button class="ghost" data-unphoto="${esc(p.name)}">🗑 شيل الصورة</button>`:''}</div>
     ${renaming===p.id?renameEditor(p):`<button class="renbtn" data-ren="${esc(p.id)}">✏️ تعديل الاسم أو دمجو مع اسم تاني</button>`}`:''}
     <div class="wlbar" aria-hidden="true"><i class="w" style="flex:${p.wins||0}"></i><i class="l" style="flex:${p.losses||0}"></i>${p.done?'':'<i class="n" style="flex:1"></i>'}</div>
