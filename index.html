@@ -659,6 +659,23 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .pod.on .av{outline:3px solid var(--gold);outline-offset:3px}
 @media (prefers-reduced-motion:no-preference){.pod{animation:podIn .5s cubic-bezier(.2,.8,.2,1) both}.pod.p1{animation-delay:.05s}.pod.p2{animation-delay:.15s}.pod.p3{animation-delay:.25s}}
 @keyframes podIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+/* ranking lists as one calm card: rows with thin lines, no boxes or bars */
+.plist{gap:0;background:var(--felt-2);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.plist:empty{display:none}
+.plist>.empty{border:0;border-radius:0}
+.plist .prow{border:0!important;border-radius:0;background:transparent!important;padding:11px 14px;box-shadow:none;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.plist .prow+.prow{border-top:1px solid var(--line)!important}
+.plist .prow.on{background:color-mix(in srgb,var(--gold) 13%,transparent)!important;box-shadow:inset -3px 0 0 var(--gold)}
+.plist .prow .pbar{display:none}
+.plist .prow .rk{background:none;width:auto;height:auto;color:var(--muted);font-size:1rem}
+.plist .prow .av{width:44px;height:44px;font-size:1.15rem}
+.plist .prow .avpair .av{width:34px;height:34px;font-size:.9rem}
+.plist .prow .ppts{flex-direction:row;align-items:baseline;gap:4px;font-size:1.3rem}
+.plist .prow .ppts small{font-size:.7rem}
+.plist .prow .pn{font-size:1.05rem}
+:root[data-skin] .plist{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+:root[data-skin="marina"] .plist{background:rgba(4,58,74,.7);border-color:rgba(255,255,255,.28)}
+:root[data-skin="xmas"] .plist{background:rgba(70,6,16,.82)}
 .mvnote{margin:-6px 0 0;text-align:center;font-size:.8rem;font-weight:700;color:var(--muted)}
 .mvnote[hidden]{display:none}
 .pwho{display:flex;align-items:center;gap:12px;min-width:0}
