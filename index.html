@@ -619,6 +619,35 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .team.lead .tav .av.tv{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 35%,transparent),0 4px 14px rgba(0,0,0,.5)}
 @media (prefers-reduced-motion:no-preference){.tav:not([hidden]) .av.tv{animation:avIn .5s cubic-bezier(.2,.9,.3,1.3) both}.tav .av.tv+.av.tv{animation-delay:.08s}}
 @keyframes avIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+/* more avatar sizes */
+.av.xs{width:20px;height:20px;font-size:.62rem;border-width:1px}
+.av.md{width:30px;height:30px;font-size:.85rem}
+.avpair .av.md+.av.md{margin-inline-start:-9px}
+.seat .pname{display:inline-flex;align-items:center;gap:5px}
+.seat .pname>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.seat.deal .pname .av{border-color:var(--gold-ink)}
+/* winner: the two winners' faces */
+.winav{display:flex;justify-content:center;margin:4px 0 2px}
+.winav .av.wv{width:64px;height:64px;font-size:1.6rem;border:3px solid var(--gold-ink);box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.winav .av.wv+.av.wv{margin-inline-start:-16px}
+@media (prefers-reduced-motion:no-preference){.winner.pop .winav .av{animation:avIn .6s .15s cubic-bezier(.2,.9,.3,1.4) both}.winner.pop .winav .av+.av{animation-delay:.25s}}
+/* podium: top 3 players */
+.podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:8px;padding:12px 12px 0;background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--gold) 16%,var(--felt-2)),var(--felt-2));border:1px solid color-mix(in srgb,var(--gold) 35%,transparent);border-radius:22px;overflow:hidden}
+:root[data-skin] .podium{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.podium[hidden]{display:none}
+.pod{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:var(--fg);padding:0;min-width:0}
+.pod b{font-weight:900;font-size:.98rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod .pmedal{font-size:1.3rem;line-height:1;margin-bottom:-2px}
+.pod .ppt{font-weight:900;font-variant-numeric:tabular-nums;font-size:.95rem}
+.pod .ppt.pos{color:var(--us)} .pod .ppt.neg{color:var(--them)}
+.av.pd{width:60px;height:60px;font-size:1.5rem;border-width:2.5px}
+.av.pd1{width:78px;height:78px;font-size:2rem;border:3px solid var(--gold);box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 25%,transparent),0 8px 20px rgba(0,0,0,.45)}
+.pod .step{display:grid;place-items:center;width:100%;margin-top:4px;border-radius:14px 14px 6px 6px;font-style:normal;font-weight:900;font-size:1.3rem;color:var(--gold-ink);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 92%,#fff),color-mix(in srgb,var(--gold) 70%,#000));box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.pod.p1 .step{height:64px} .pod.p2 .step{height:44px;opacity:.85} .pod.p3 .step{height:30px;opacity:.72}
+.pod.on .av{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){.pod{animation:podIn .5s cubic-bezier(.2,.8,.2,1) both}.pod.p1{animation-delay:.05s}.pod.p2{animation-delay:.15s}.pod.p3{animation-delay:.25s}}
+@keyframes podIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 .mvnote{margin:-6px 0 0;text-align:center;font-size:.8rem;font-weight:700;color:var(--muted)}
 .mvnote[hidden]{display:none}
 .pwho{display:flex;align-items:center;gap:12px;min-width:0}
@@ -884,6 +913,7 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
     <div id="playerStats" hidden style="display:flex;flex-direction:column;gap:14px">
       <div class="dupbox" id="dupBox" hidden></div>
       <p class="ptsnote">الترتيب بالنقاط: كل ربح = +2، كل خسارة = −1</p>
+      <div class="podium" id="podium" hidden></div>
       <p class="mvnote" id="mvNote" hidden></p>
       <div class="plist" id="plist"></div>
       <div class="pdetail" id="pdetail" hidden></div>
@@ -1164,7 +1194,7 @@ function render(){
   $('plA').textContent=`${pName(0)} و ${pName(2)}`;$('plB').textContent=`${pName(1)} و ${pName(3)}`;
   const d=dealerIdx();
   $('dealerName').textContent=pName(d);$('dealerSeat').textContent=`(${SEATS[d]})`;
-  $('miniTable').innerHTML=[0,1,2,3].map(i=>`<div class="seat ${seatTeam(i)}${i===d?' deal':''}" data-s="${i}"><span class="pname">${esc(pName(i))}</span></div>`).join('')+`<div class="felt">الجولة ${S.rounds.length+1}</div>`;
+  $('miniTable').innerHTML=[0,1,2,3].map(i=>`<div class="seat ${seatTeam(i)}${i===d?' deal':''}" data-s="${i}"><span class="pname">${(S.players||[])[i]?avHTML(S.players[i],'xs'):''}<span>${esc(pName(i))}</span></span></div>`).join('')+`<div class="felt">الجولة ${S.rounds.length+1}</div>`;
   const showSetup=atSetup||!S.started;const other=view!=='game';$('setup').hidden=!showSetup||other;$('game').hidden=showSetup||other;try{drawContinue();drawCancel();}catch(e){}$('stats').hidden=view!=='stats';$('settings').hidden=view!=='settings';
   try{if(!$('game').hidden&&!$('dealerBox').hidden)placeDealerStack(d);}catch(e){}
   if(view==='settings')renderSkins();
@@ -1273,6 +1303,11 @@ function renderPlayers(entries){
   if(statsPlayer&&!list.some(p=>p.id===statsPlayer))statsPlayer=null;
   renderDupes();renderAliases();
   const medal=i=>['🥇','🥈','🥉'][i]||`<span class="rk">${i+1}</span>`;
+  const top=list.filter(p=>p.done).slice(0,3);
+  $('podium').hidden=top.length<3;
+  if(top.length>=3)$('podium').innerHTML=[1,0,2].map(k=>{const p=top[k];return `<button class="pod p${k+1}${statsPlayer===p.id?' on':''}" data-id="${esc(p.id)}">
+      <span class="pmedal">${['🥇','🥈','🥉'][k]}</span>${avHTML(p.name,k?'pd':'pd1')}<b dir="auto">${esc(p.name)}</b>
+      <span class="ppt ${p.points>0?'pos':p.points<0?'neg':''}">${signed(p.points)}</span><i class="step">${k+1}</i></button>`;}).join('');
   $('plist').innerHTML=list.length?list.map((p,i)=>`<button class="prow hasav${p.none?' none':''}${statsPlayer===p.id?' on':''}" data-id="${esc(p.id)}">
       <span class="pm">${p.none?'<span class="rk">–</span>':medal(i)+mvHTML(before,p.id,i)}</span>
       ${avHTML(p.name)}
@@ -1342,7 +1377,7 @@ function renderPairs(entries){
   const medal=i=>['🥇','🥈','🥉'][i]||`<span class="rk">${i+1}</span>`;
   $('pairList').innerHTML=list.length?list.map((p,i)=>`<button class="prow hasav${statsPair===p.id?' on':''}" data-pair="${esc(p.id)}">
       <span class="pm">${medal(i)}${mvHTML(before,p.id,i)}</span>
-      <span class="avpair">${(p.ns||[]).map(n=>avHTML(n,'sm')).join('')}</span>
+      <span class="avpair">${(p.ns||[]).map(n=>avHTML(n,'md')).join('')}</span>
       <span class="pinfo"><span class="pn" dir="auto">${esc(p.name)}</span><span class="psub"><b class="us">${p.wins}</b>–<b class="them">${p.losses}</b> · ${p.done?pct(p.rate):'–'}</span></span>
       <span class="ppts ${p.points>0?'pos':p.points<0?'neg':''}">${signed(p.points)}<small>نقطة</small></span>
       <i class="pbar"><i style="width:${p.done?Math.round(p.rate*100):0}%"></i></i></button>`).join('')
@@ -1829,6 +1864,8 @@ $('dupBox').addEventListener('click',e=>{const y=e.target.closest('.dupyes'),n=e
   if(y){if(staleCheck())return;mergeName(y.dataset.from,y.dataset.to);toast(`انجمعت إحصائيات «${y.dataset.from}» مع «${y.dataset.to}»`);renderStats();render();}
   if(n){S.notDup=S.notDup||{};S.notDup[pairKey(n.dataset.a,n.dataset.b)]=1;persist();renderStats();}});
 $('aliasBox').addEventListener('click',e=>{const b=e.target.closest('[data-unalias]');if(!b)return;if(staleCheck())return;LOG('rename','فكّ الدمج: '+((S.aliasLabel||{})[b.dataset.unalias]||b.dataset.unalias));delete S.aliases[b.dataset.unalias];persist();toast('انفكّ الدمج');renderStats();render();});
+$('podium').addEventListener('click',e=>{const b=e.target.closest('.pod');if(!b)return;renaming=null;statsPlayer=statsPlayer===b.dataset.id?null:b.dataset.id;renderStats();
+  if(statsPlayer)setTimeout(()=>{try{$('pdetail').scrollIntoView({behavior:'smooth',block:'start'});}catch(err){}},30);});
 $('plist').addEventListener('click',e=>{const b=e.target.closest('.prow');if(!b)return;renaming=null;statsPlayer=statsPlayer===b.dataset.id?null:b.dataset.id;renderStats();
   if(statsPlayer)setTimeout(()=>{try{$('pdetail').scrollIntoView({behavior:'smooth',block:'start'});}catch(err){}},30);});
 $('glist').addEventListener('click',e=>{
@@ -2330,7 +2367,8 @@ function fxAfter(){
   const {a,b}=tot(),n=S.rounds.length,tt=totals(S.rounds),done=tt.done,key=screenKey();
   if(FX.ready&&key!==FX.screen&&!RM())restart(document.querySelector('.wrap'),'fx-enter');
   [['tA',a],['tB',b]].forEach(([id,v])=>$(id).classList.toggle('near',!done&&v<TARGET&&TARGET-v<20));
-  if(done){const w=a>b?'A':'B';$('winBig').innerHTML=`<span class="cup">🏆</span><span>${esc(nm(w))}</span><small>ربحوا ${fmt(Math.max(a,b))} – ${fmt(Math.min(a,b))} · ${esc(fmtDur(gameDur(snapshot())))}</small>`;}else $('winBig').innerHTML='';
+  if(done){const w=a>b?'A':'B';const wi=w==='A'?[0,2]:[1,3],wn=wi.map(i=>resolveName((S.players||[])[i]||'').trim());
+    $('winBig').innerHTML=`<span class="cup">🏆</span>${wn.every(Boolean)?`<span class="winav">${wn.map(n=>avHTML(n,'wv')).join('')}</span>`:''}<span>${esc(nm(w))}</span><small>ربحوا ${fmt(Math.max(a,b))} – ${fmt(Math.min(a,b))} · ${esc(fmtDur(gameDur(snapshot())))}</small>`;}else $('winBig').innerHTML='';
   $('winner').classList.toggle('big',done);
   const sameGame=FX.start===S.start;
   if(!sameGame&&FX.pend){clearTimeout(FX.pend.timer);FX.pend=null;}
