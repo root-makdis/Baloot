@@ -2,51 +2,121 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // met code (ingelogd) = alles mag
     function isEditor() { return request.auth != null; }
 
     function oldS() { return resource.data; }
     function newS() { return request.resource.data; }
     function changed() { return newS().diff(oldS()).affectedKeys(); }
-    function gameSaved(start) {
-      return exists(/databases/$(database)/documents/games/$(string(start)))
-          || existsAfter(/databases/$(database)/documents/games/$(string(start)));
-    }
+    function tablePath(t) { return /databases/$(database)/documents/tables/$(t); }
 
-    // sessies (سهرات): alleen toevoegen, nooit oude aanpassen
     function sessionsOk() {
       return newS().get('sessions', []).size() >= oldS().get('sessions', []).size()
           && newS().get('sessions', [])[0:oldS().get('sessions', []).size()] == oldS().get('sessions', []);
     }
 
-    // zonder code: alleen een ronde toevoegen aan het huidige spel (of de sessie beëindigen)
     function addRound() {
-      return changed().hasOnly(['rounds', 'end', 'started', 'session', 'sessions'])
-          && sessionsOk()
-          && newS().rounds.size() >= oldS().rounds.size()
-          && newS().rounds[0:oldS().rounds.size()] == oldS().rounds;
+      return changed().hasOnly(['rounds', 'end', 'started'])
+          && newS().get('rounds', []).size() >= oldS().get('rounds', []).size()
+          && newS().get('rounds', [])[0:oldS().get('rounds', []).size()] == oldS().get('rounds', []);
     }
 
-    // zonder code: een nieuw spel beginnen (het oude spel moet bewaard zijn)
+    function oldGameGone() {
+      return oldS().get('rounds', []).size() == 0
+          || oldS().get('start', null) == null
+          || oldS().get('hiddenStart', 0) == oldS().get('start', null)
+          || existsAfter(/databases/$(database)/documents/games/$(string(oldS().start)));
+    }
+
     function newGame() {
       return changed().hasOnly(['rounds', 'end', 'started', 'start', 'players', 'firstDealer',
-                                 'session', 'sessions', 'lastClan', 'gameSession', 'gameClan'])
-          && sessionsOk()
-          && newS().start > oldS().start
-          && newS().rounds.size() == 0
-          && (oldS().rounds.size() == 0
-              || gameSaved(oldS().start)
-              || oldS().get('hiddenStart', 0) == oldS().start
-              || oldS().get('statsReset', 0) > oldS().start);
+                                 'gameSession', 'gameClan', 'hiddenStart'])
+          && newS().start is int
+          && (oldS().get('start', null) == null || newS().start > oldS().start)
+          && newS().get('rounds', []).size() == 0
+          && oldGameGone();
+    }
+
+    function resetTable() {
+      return changed().hasOnly(['rounds', 'end', 'started', 'start', 'players', 'firstDealer',
+                                 'gameSession', 'gameClan', 'hiddenStart'])
+          && newS().get('rounds', []).size() == 0
+          && newS().get('start', null) == null
+          && oldGameGone();
+    }
+
+    function realGame(id) {
+      return newS().get('table', '') in ['t1', 't2', 't3']
+          && id == string(newS().start)
+          && get(tablePath(newS().table)).data.get('start', null) == newS().start
+          && get(tablePath(newS().table)).data.get('rounds', []) == newS().get('rounds', [])
+          && getAfter(tablePath(newS().table)).data.get('start', null) != newS().start;
     }
 
     match /games/{id} {
       allow read: if true;
-      allow create: if true;
+      allow create: if isEditor() || realGame(id);
       allow update, delete: if isEditor();
     }
 
-    // spelersfoto's: iedereen mag kijken, alleen met code uploaden/verwijderen (max ~45 KB per foto)
+    match /tables/{id} {
+      allow read: if true;
+      allow create: if id in ['t1', 't2', 't3'];
+      allow delete: if isEditor();
+      allow update: if isEditor() || addRound() || newGame() || resetTable();
+    }
+
+    match /meta/state {
+      allow read: if true;
+      allow create, delete: if isEditor();
+      allow update: if isEditor()
+                    || (changed().hasOnly(['session', 'sessions', 'lastClan']) && sessionsOk());
+    }
+
+    function presenceOk(id) {
+      return id.size() <= 40
+          && newS().keys().hasOnly(['name', 'dev', 'table', 'view', 'lastSeen', 'lastScoreAt'])
+          && newS().get('name', '') is string && newS().get('name', '').size() <= 30
+          && newS().get('dev', '') is string && newS().get('dev', '').size() <= 20
+          && newS().get('table', '') is string && newS().get('table', '').size() <= 4
+          && newS().get('view', '') is string && newS().get('view', '').size() <= 12
+          && newS().get('lastSeen', 0) is int
+          && newS().get('lastScoreAt', 0) is int;
+    }
+    match /presence/{id} {
+      allow read: if true;
+      allow create, update: if presenceOk(id);
+      allow delete: if isEditor();
+    }
+
+    function visitOk(id) {
+      return id.size() <= 40
+          && newS().keys().hasOnly(['name', 'dev', 'firstSeen', 'lastSeen', 'count', 'days'])
+          && newS().get('name', '') is string && newS().get('name', '').size() <= 30
+          && newS().get('dev', '') is string && newS().get('dev', '').size() <= 20
+          && newS().get('firstSeen', 0) is int
+          && newS().get('lastSeen', 0) is int
+          && newS().get('count', 0) is int
+          && newS().get('days', {}) is map && newS().get('days', {}).size() <= 400;
+    }
+    match /visits/{id} {
+      allow read, delete: if isEditor();
+      allow create: if visitOk(id) && newS().get('count', 0) <= 1;
+      allow update: if visitOk(id) && newS().get('count', 0) >= oldS().get('count', 0);
+    }
+
+    match /actions/{id} {
+      allow read, update, delete: if isEditor();
+      allow create: if id.size() <= 60
+                    && newS().keys().hasOnly(['type', 'name', 'deviceId', 'table', 'at', 'summary'])
+                    && newS().get('type', '') is string && newS().get('type', '').size() <= 20
+                    && newS().get('name', '') is string && newS().get('name', '').size() <= 30
+                    && newS().get('deviceId', '') is string && newS().get('deviceId', '').size() <= 40
+                    && newS().get('table', '') is string && newS().get('table', '').size() <= 4
+                    && newS().get('at', 0) is int
+                    && newS().get('summary', '') is string && newS().get('summary', '').size() <= 200;
+    }
+
+    // spelersfoto's: iedereen mag kijken, alleen met code uploaden/verwijderen
     match /avatars/{id} {
       allow read: if true;
       allow delete: if isEditor();
@@ -54,12 +124,6 @@ service cloud.firestore {
           && request.resource.data.img is string
           && request.resource.data.img.size() < 60000
           && request.resource.data.img.matches('data:image/(jpeg|png|webp);base64,.*');
-    }
-
-    match /meta/state {
-      allow read: if true;
-      allow create, delete: if isEditor();
-      allow update: if isEditor() || addRound() || newGame();
     }
   }
 }
