@@ -597,6 +597,46 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .logrow .when{color:var(--muted);font-size:.8rem;font-weight:700;white-space:nowrap;text-align:end}
 .logrow small{grid-column:1/-1;color:var(--muted);font-weight:600;font-size:.82rem;overflow-wrap:anywhere}
 .by{display:block;color:var(--muted);font-weight:600;font-size:.72rem}
+/* avatars, rank movement, team draw */
+.av{--h:30;display:inline-grid;place-items:center;flex:none;width:38px;height:38px;border-radius:50%;overflow:hidden;background:hsl(var(--h) 42% 34%);color:#fff;font-weight:900;font-size:1.05rem;line-height:1;border:1.5px solid color-mix(in srgb,var(--gold) 50%,transparent);box-sizing:border-box}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.av.sm{width:24px;height:24px;font-size:.72rem;border-width:1px}
+.av.lg{width:76px;height:76px;font-size:2rem;border-width:2px}
+.avpair{display:inline-flex;flex:none;align-items:center}
+.avpair .av+.av{margin-inline-start:-12px}
+.prow.hasav{grid-template-columns:32px auto 1fr auto}
+.prow.hasav .pbar{grid-column:3/5}
+.prow .pm{display:flex;flex-direction:column;align-items:center;justify-content:center}
+.mv{display:block;font-size:.68rem;font-weight:900;line-height:1;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mv.up{color:var(--us)} .mv.down{color:var(--them)} .mv.new{color:var(--gold);font-size:.6rem}
+.mvnote{margin:-6px 0 0;text-align:center;font-size:.8rem;font-weight:700;color:var(--muted)}
+.mvnote[hidden]{display:none}
+.pwho{display:flex;align-items:center;gap:12px;min-width:0}
+.pwho b{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.phead.withav{align-items:center}
+.avbtns{display:flex;gap:8px;flex-wrap:wrap}
+.avbtns button{flex:1}
+.npchips button{display:inline-flex;align-items:center;gap:6px}
+.npchips button .av{margin-inline-start:-6px}
+.lblrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.drawbtn{border-color:color-mix(in srgb,var(--gold) 55%,transparent);color:var(--gold);padding:5px 12px}
+.drawchips{display:flex;flex-wrap:wrap;gap:6px}
+.drawchips button{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:rgba(0,0,0,.2);border-radius:999px;padding:4px 12px 4px 6px;font-weight:800;color:var(--fg)}
+.drawchips button[aria-pressed="true"]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 22%,transparent)}
+.drawchips button[aria-pressed="true"]::after{content:"✓";color:var(--gold);font-weight:900}
+.drawadd{display:grid;grid-template-columns:1fr auto;gap:8px}
+.drawadd button{border-radius:12px;padding:0 16px;font-weight:900;border:1.5px solid var(--gold);background:transparent;color:var(--gold)}
+.drawcount{text-align:center;font-weight:800;color:var(--gold)}
+.drawres{display:flex;flex-direction:column;gap:10px}
+.drawtable{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.drawtable h4{margin:0;font-size:1rem;font-weight:900;color:var(--gold)}
+.drawteam{display:flex;align-items:center;gap:10px;font-weight:800;border-radius:12px;padding:6px 10px;background:rgba(0,0,0,.18)}
+.drawteam.a{border-inline-start:4px solid var(--us)} .drawteam.b{border-inline-start:4px solid var(--them)}
+.drawvs{text-align:center;font-size:.8rem;font-weight:900;color:var(--muted)}
+.drawtable .use{border-radius:12px;padding:9px;font-weight:900;border:1.5px solid var(--gold);background:var(--gold);color:var(--gold-ink)}
+.drawwait{text-align:center;font-weight:700;color:var(--muted);font-size:.9rem}
+@media (prefers-reduced-motion:no-preference){.drawres.fresh .drawtable{animation:drawIn .45s cubic-bezier(.2,.8,.2,1) both}.drawres.fresh .drawtable:nth-child(2){animation-delay:.12s}.drawres.fresh .drawtable:nth-child(3){animation-delay:.24s}}
+@keyframes drawIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 </style>
 <canvas id="scene" aria-hidden="true"></canvas>
 <div class="stickybar" id="stickyBar" aria-hidden="true"><span class="sa" id="sbA"></span><b class="sx" id="sbX"></b><span class="sb" id="sbB"></span></div>
@@ -627,7 +667,7 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
       <div><button class="ryes" id="testYes">إي، لعبة تجربة</button><button class="rno" id="testNo">لا، لعبة عادية</button></div>
     </div>
     <div class="block">
-      <span class="lbl">اللاعبين</span>
+      <div class="lblrow"><span class="lbl">اللاعبين</span><button class="ghost drawbtn" id="openDraw">🎲 قرعة</button></div>
       <div class="table">
         <div class="seat A" data-s="0"><small>تحت</small><input id="p0" placeholder="اختار" maxlength="24" autocomplete="off" readonly inputmode="text"></div>
         <div class="seat B" data-s="1"><small>يمين</small><input id="p1" placeholder="اختار" maxlength="24" autocomplete="off" readonly inputmode="text"></div>
@@ -828,6 +868,7 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
     <div id="playerStats" hidden style="display:flex;flex-direction:column;gap:14px">
       <div class="dupbox" id="dupBox" hidden></div>
       <p class="ptsnote">الترتيب بالنقاط: كل ربح = +2، كل خسارة = −1</p>
+      <p class="mvnote" id="mvNote" hidden></p>
       <div class="plist" id="plist"></div>
       <div class="pdetail" id="pdetail" hidden></div>
       <div class="aliasbox" id="aliasBox" hidden></div>
@@ -836,6 +877,7 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
     <div id="teamStats" style="display:flex;flex-direction:column;gap:16px">
     <h2 class="sh">ترتيب الفرق</h2>
     <p class="ptsnote">الفريق = التنين يلي لعبو سوا. الترتيب بالنقاط: كل ربح = +2، كل خسارة = −1</p>
+    <p class="mvnote" id="mvNote2" hidden></p>
     <div class="plist pairlist" id="pairList"></div>
     <div class="pdetail" id="pairDetail" hidden></div>
     <p class="snote" id="pairNote" hidden></p>
@@ -1165,13 +1207,38 @@ function playerTable(entries){
     });});
   return Object.values(P).map(p=>Object.assign(p,{rate:p.done?p.wins/p.done:0,points:ptsOf(p.wins,p.losses)})).sort(rankCmp);
 }
+// ---- avatars: a photo (from the cloud, avatars/{id}) or a coloured circle with the first letter ----
+let AVS={};   // doc id -> {p:player id, name, img:'data:image/jpeg;base64,…', at}
+function avImg(name){const id=pid(name);if(!id)return null;let alt=null;
+  for(const k in AVS){const a=AVS[k];if(!a||typeof a.img!=='string')continue;if(a.p===id)return a.img;if(!alt&&pid(a.name||'')===id)alt=a.img;}return alt;}
+const avHue=id=>{let h=7;for(const c of id)h=(h*31+c.codePointAt(0))>>>0;return h%360;};
+function avHTML(name,cls=''){const n=resolveName(name||'').trim();if(!n)return '';const img=avImg(n);
+  return img&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img)
+    ?`<span class="av ${cls}" aria-hidden="true"><img src="${img}" alt="" loading="lazy"></span>`
+    :`<span class="av ${cls}" style="--h:${avHue(norm(n))}" aria-hidden="true">${esc([...n][0]||'?')}</span>`;}
+// ---- ▲▼ movement: rank now vs rank before the last سهرة (only when looking at all سهرات) ----
+const sessOf=g=>g.session?'s'+g.session:'d'+dayKey(g.start||0);
+function rankMoves(entries,tableFn){
+  if(statsDay!=='all')return null;
+  let last=null,lastT=-1;
+  entries.forEach(x=>{const g=x.g;if(!g.rounds||!totals(g.rounds).done)return;const t=g.start||0;if(t>lastT){lastT=t;last=sessOf(g);}});
+  if(last==null)return null;
+  const prev=entries.filter(x=>sessOf(x.g)!==last);if(!prev.some(x=>x.g.rounds&&totals(x.g.rounds).done))return null;
+  const before={};tableFn(prev).forEach((p,i)=>{before[p.id]=i;});
+  return before;}
+function mvHTML(before,id,i){if(!before)return '';if(!(id in before))return '<span class="mv new">جديد</span>';
+  const d=before[id]-i;if(!d)return '';
+  return d>0?`<span class="mv up" aria-label="طلع ${d}">▲${d}</span>`:`<span class="mv down" aria-label="نزل ${-d}">▼${-d}</span>`;}
+function mvNote(el,before){try{$(el).hidden=!before;$(el).textContent=before?'▲▼ قديش طلع أو نزل بالترتيب من قبل آخر سهرة':'';}catch(e){}}
 function renderPlayers(entries){
   const list=playerTable(entries), pct=x=>Math.round(x*100)+'%';
+  const before=rankMoves(entries,e=>playerTable(e));mvNote('mvNote',before);
   if(statsPlayer&&!list.some(p=>p.id===statsPlayer))statsPlayer=null;
   renderDupes();renderAliases();
   const medal=i=>['🥇','🥈','🥉'][i]||`<span class="rk">${i+1}</span>`;
-  $('plist').innerHTML=list.length?list.map((p,i)=>`<button class="prow${statsPlayer===p.id?' on':''}" data-id="${esc(p.id)}">
-      <span class="pm">${medal(i)}</span>
+  $('plist').innerHTML=list.length?list.map((p,i)=>`<button class="prow hasav${statsPlayer===p.id?' on':''}" data-id="${esc(p.id)}">
+      <span class="pm">${medal(i)}${mvHTML(before,p.id,i)}</span>
+      ${avHTML(p.name)}
       <span class="pinfo"><span class="pn" dir="auto">${esc(p.name)}</span><span class="psub"><b class="us">${p.wins}</b>–<b class="them">${p.losses}</b> · ${p.done?pct(p.rate):'–'}</span></span>
       <span class="ppts ${p.points>0?'pos':p.points<0?'neg':''}">${signed(p.points)}<small>نقطة</small></span>
       <i class="pbar"><i style="width:${p.done?Math.round(p.rate*100):0}%"></i></i></button>`).join('')
@@ -1183,7 +1250,9 @@ function renderPlayers(entries){
   const ratio=p.losses?(p.wins/p.losses).toFixed(2).replace(/\.?0+$/,''):(p.wins?'∞':dash);
   const partners=Object.values(p.partners).filter(m=>m.done).sort((a,b)=>b.wins/b.done-a.wins/a.done||b.wins-a.wins);
   const best=partners[0];
-  $('pdetail').innerHTML=`<div class="phead"><b>${esc(p.name)}</b><span>${p.done?pct(p.rate)+' فوز':'ما خلص ولا لعبة'}</span></div>
+  const hasPhoto=!!avImg(p.name);
+  $('pdetail').innerHTML=`<div class="phead withav"><span class="pwho">${avHTML(p.name,'lg')}<b>${esc(p.name)}</b></span><span>${p.done?pct(p.rate)+' فوز':'ما خلص ولا لعبة'}</span></div>
+    <div class="avbtns"><button class="ghost" data-photo="${esc(p.name)}">📷 ${hasPhoto?'غيّر الصورة':'حط صورة'}</button>${hasPhoto?`<button class="ghost" data-unphoto="${esc(p.name)}">🗑 شيل الصورة</button>`:''}</div>
     ${renaming===p.id?renameEditor(p):`<button class="renbtn" data-ren="${esc(p.id)}">✏️ تعديل الاسم أو دمجو مع اسم تاني</button>`}
     <div class="wlbar" aria-hidden="true"><i class="w" style="flex:${p.wins||0}"></i><i class="l" style="flex:${p.losses||0}"></i>${p.done?'':'<i class="n" style="flex:1"></i>'}</div>
     <div class="tiles">${[
@@ -1221,7 +1290,7 @@ function pairTable(entries){
     const side={A:key('A'),B:key('B')};const kid=m=>m[0].id+'|'+m[1].id;const label=m=>m[0].name+' + '+m[1].name;
     ['A','B'].forEach(team=>{const opp=team==='A'?'B':'A',m=side[team],k=kid(m);
       const p=T[k]||(T[k]={id:k,name:label(m),games:0,done:0,wins:0,losses:0,pf:0,pa:0,kab:0,kabA:0,fails:0,proj:0,vs:{}});
-      p.name=label(m);p.games++;p.kab+=t.kab[team];p.kabA+=t.kab[opp];p.fails+=t.fail[team];
+      p.name=label(m);p.ns=m.map(x=>x.name);p.games++;p.kab+=t.kab[team];p.kabA+=t.kab[opp];p.fails+=t.fail[team];
       g.rounds.forEach(r=>{if(!r.skip&&r.proj&&r.proj[team])PROJ.forEach(q=>{p.proj+=r.proj[team][q.k]||0;});});
       if(t.done){p.done++;p.pf+=t[team];p.pa+=t[opp];const won=t[team]>t[opp];won?p.wins++:p.losses++;
         const ok=kid(side[opp]);const v=p.vs[ok]||(p.vs[ok]={name:label(side[opp]),wins:0,losses:0});v.name=label(side[opp]);won?v.wins++:v.losses++;}
@@ -1231,10 +1300,12 @@ function pairTable(entries){
 }
 function renderPairs(entries){
   const {list,skipped}=pairTable(entries),pct=x=>Math.round(x*100)+'%',dash='–';
+  const before=rankMoves(entries,e=>pairTable(e).list);mvNote('mvNote2',before);
   if(statsPair&&!list.some(p=>p.id===statsPair))statsPair=null;
   const medal=i=>['🥇','🥈','🥉'][i]||`<span class="rk">${i+1}</span>`;
-  $('pairList').innerHTML=list.length?list.map((p,i)=>`<button class="prow${statsPair===p.id?' on':''}" data-pair="${esc(p.id)}">
-      <span class="pm">${medal(i)}</span>
+  $('pairList').innerHTML=list.length?list.map((p,i)=>`<button class="prow hasav${statsPair===p.id?' on':''}" data-pair="${esc(p.id)}">
+      <span class="pm">${medal(i)}${mvHTML(before,p.id,i)}</span>
+      <span class="avpair">${(p.ns||[]).map(n=>avHTML(n,'sm')).join('')}</span>
       <span class="pinfo"><span class="pn" dir="auto">${esc(p.name)}</span><span class="psub"><b class="us">${p.wins}</b>–<b class="them">${p.losses}</b> · ${p.done?pct(p.rate):'–'}</span></span>
       <span class="ppts ${p.points>0?'pos':p.points<0?'neg':''}">${signed(p.points)}<small>نقطة</small></span>
       <i class="pbar"><i style="width:${p.done?Math.round(p.rate*100):0}%"></i></i></button>`).join('')
@@ -1772,7 +1843,7 @@ function pickNames(i){
 function openPick(i){
   pickSeat=i;const cur=($('p'+i).value||'').trim();
   $('npSeat').textContent=`مين قاعد ${SEATS[i]}؟`;
-  $('npChips').innerHTML=pickNames(i).map(x=>`<button data-name="${esc(x.n)}"${x.fav?' class="fav"':''}>${esc(x.n)}</button>`).join('')+(cur?`<button data-clear="1">✕ فضّي المحل</button>`:'');
+  $('npChips').innerHTML=pickNames(i).map(x=>`<button data-name="${esc(x.n)}"${x.fav?' class="fav"':''}>${avHTML(x.n,'sm')}${esc(x.n)}</button>`).join('')+(cur?`<button data-clear="1">✕ فضّي المحل</button>`:'');
   $('namePick').hidden=false;
   document.querySelectorAll('#setup .seat input').forEach(el=>el.style.outline='');$('p'+i).style.outline='2px solid var(--gold)';}
 function closePick(){pickSeat=null;$('namePick').hidden=true;document.querySelectorAll('#setup .seat input').forEach(el=>el.style.outline='');}
@@ -2109,7 +2180,7 @@ window.onlineInit=(api,db,auth)=>{
   api.onAuthStateChanged(auth,u=>{NET.unlocked=!!u;if(u)NET.err='';renderNet();afterSync();});
 };
 // actions that change data need the code
-const WRITE_SEL='.x,#roundDelYes,.gyes,#resetYes,#clearStats,.renok,.dupyes,.dupno,[data-unalias],.gdel,[data-ren]';
+const WRITE_SEL='.x,#roundDelYes,.gyes,#resetYes,#clearStats,.renok,.dupyes,.dupno,[data-unalias],.gdel,[data-ren],[data-photo],[data-unphoto]';
 document.addEventListener('click',e=>{
   if(!NET.api||NET.unlocked)return;const t=e.target.closest(WRITE_SEL);if(!t)return;
   e.preventDefault();e.stopImmediatePropagation();toast('🔒 المسح والتعديل بس مع الكود');view='settings';render();setTimeout(()=>{try{$('netCode').focus();}catch(err){}},50);
@@ -2341,8 +2412,8 @@ window.logAction=(type,summary)=>{if(!NET.api)return;const a=NET.api,now=Date.no
 
 // ---------- logs (only with the code) ----------
 let VIS=[],ACT=[],unsubs=[],logsOn=false,vTab='today';
-const ACT_ICON={cancel:'❌',delete_game:'🗑',reset:'↺',session_start:'🌙',session_end:'🏁',new_game:'🃏',test_game:'🧪',rename:'✏️'};
-const ACT_TXT={cancel:'ألغى لعبة',delete_game:'حذف لعبة',reset:'صفّر الإحصائيات',session_start:'بلّش سهرة',session_end:'خلّص السهرة',new_game:'بلّش لعبة',test_game:'بلّش لعبة تجربة',rename:'غيّر اسم'};
+const ACT_ICON={cancel:'❌',delete_game:'🗑',reset:'↺',session_start:'🌙',session_end:'🏁',new_game:'🃏',test_game:'🧪',rename:'✏️',photo:'📷'};
+const ACT_TXT={cancel:'ألغى لعبة',delete_game:'حذف لعبة',reset:'صفّر الإحصائيات',session_start:'بلّش سهرة',session_end:'خلّص السهرة',new_game:'بلّش لعبة',test_game:'بلّش لعبة تجربة',rename:'غيّر اسم',photo:'غيّر صورة'};
 function logsSync(){
   const want=!!(NET.api&&NET.unlocked);
   if(want===logsOn)return;logsOn=want;
@@ -2375,6 +2446,144 @@ const _rn=renderNet;renderNet=function(){_rn.apply(this,arguments);try{logsSync(
 const _r=render;render=function(){_r.apply(this,arguments);try{presWrite(false);drawOnline();}catch(e){}};
 }
 
+</script>
+<script>
+{
+// ===================== avatars: upload a photo per player (stored small in Firestore: avatars/{id}) =====================
+const avDocId=id=>encodeURIComponent(id).slice(0,400);
+function avRefresh(){
+  try{if(view==='stats'&&!renaming)renderStats();}catch(e){}
+  try{if(pickSeat!=null)openPick(pickSeat);}catch(e){}
+  try{if(!drawSheet.hidden)drawDraw();}catch(e){}
+}
+async function shrinkPhoto(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('img'));i.src=url;});
+    const w=img.naturalWidth,h=img.naturalHeight,s=Math.min(w,h);if(!s)throw new Error('img');
+    const N=160,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');
+    x.imageSmoothingQuality='high';
+    x.drawImage(img,(w-s)/2,(h-s)*0.3,s,s,0,0,N,N);      // square, a bit above the middle (faces)
+    let q=.8,d=c.toDataURL('image/jpeg',q);
+    while(d.length>30000&&q>.35){q-=.1;d=c.toDataURL('image/jpeg',q);}
+    return d;
+  }finally{URL.revokeObjectURL(url);}
+}
+const photoInput=document.createElement('input');photoInput.type='file';photoInput.accept='image/*';photoInput.hidden=true;
+document.body.appendChild(photoInput);
+let photoFor=null;
+photoInput.addEventListener('change',async()=>{
+  const f=photoInput.files&&photoInput.files[0];photoInput.value='';const name=photoFor;photoFor=null;
+  if(!f||!name)return;
+  if(!NET.api||!NET.unlocked){toast('🔒 الصور بس مع الكود');return;}
+  let img;try{img=await shrinkPhoto(f);}catch(e){toast('ما قدرت إفتح هالصورة، جرّب صورة تانية');return;}
+  const n=resolveName(name),id=norm(n),k=avDocId(id);
+  const rec={p:id,name:n,img,at:Date.now(),by:ME()||''};
+  const old=AVS[k];AVS=Object.assign({},AVS,{[k]:rec});avRefresh();
+  try{await NET.api.setDoc(NET.api.doc(NET.db,'avatars',k),rec);LOG('photo',n);toast('📷 انحفظت صورة '+n);}
+  catch(e){console.warn('photo',e);const m=Object.assign({},AVS);if(old)m[k]=old;else delete m[k];AVS=m;avRefresh();
+    toast(/permission/.test((e&&e.code)||'')?'⚠️ Firebase رفض الصورة: لازم تزيد قاعدة avatars بـ Firestore Rules':'ما انحفظت الصورة، جرّب كمان مرة');}
+});
+$('pdetail').addEventListener('click',async e=>{
+  const ph=e.target.closest('[data-photo]');
+  if(ph){photoFor=ph.dataset.photo;photoInput.click();return;}
+  const un=e.target.closest('[data-unphoto]');
+  if(un){if(!NET.api||!NET.unlocked)return;const n=resolveName(un.dataset.unphoto),id=norm(n);
+    const keys=Object.keys(AVS).filter(k=>AVS[k]&&(AVS[k].p===id||pid(AVS[k].name||'')===id));if(!keys.length)return;
+    const m=Object.assign({},AVS);keys.forEach(k=>delete m[k]);const old=AVS;AVS=m;avRefresh();
+    try{await Promise.all(keys.map(k=>NET.api.deleteDoc(NET.api.doc(NET.db,'avatars',k))));LOG('photo','شال صورة '+n);toast('انشالت الصورة');}
+    catch(err){AVS=old;avRefresh();toast('ما انشالت الصورة، جرّب كمان مرة');}}
+});
+
+// ===================== 🎲 team draw (قرعة): who is here tonight → random pairs over the tables =====================
+const DRAW_KEY='baloot-draw';
+let DRAW=(()=>{try{const d=JSON.parse(localStorage.getItem(DRAW_KEY));if(d&&Array.isArray(d.present))return d;}catch(e){}return {present:[],extra:[],res:null};})();
+const drawSave=()=>{try{localStorage.setItem(DRAW_KEY,JSON.stringify(DRAW));}catch(e){}};
+const drawSheet=document.createElement('div');drawSheet.className='sheet';drawSheet.id='drawSheet';drawSheet.hidden=true;
+drawSheet.innerHTML=`<div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="drawTitle">
+  <h3 id="drawTitle">🎲 قرعة الفرق</h3>
+  <p class="snote">نقّي مين موجود الليلة، والتطبيق بيقسمكن فرق عالطاولات بالقرعة.</p>
+  <div class="drawchips" id="drawChips" role="group" aria-label="مين موجود"></div>
+  <div class="drawadd"><input id="drawNew" maxlength="24" autocomplete="off" placeholder="اسم مش موجود؟ اكتبو هون"><button id="drawAdd">+ زيد</button></div>
+  <div class="drawcount" id="drawCount" aria-live="polite"></div>
+  <div class="drawres" id="drawRes"></div>
+  <div class="sheetbtns"><button class="go" id="drawGo">🎲 اعمل القرعة</button><button id="drawClose">سكّر</button></div>
+</div>`;
+document.body.appendChild(drawSheet);
+function drawPool(){
+  const seen=new Set(),out=[];
+  let known=[];try{known=allPlayers().slice().sort((a,b)=>b.games-a.games).map(x=>x.name);}catch(e){}
+  FAV_NAMES.concat(known,DRAW.extra||[],DRAW.present).forEach(n=>{const r=resolveName(n||'').trim(),id=norm(r);if(!id||seen.has(id))return;seen.add(id);out.push(r);});
+  return out;}
+const isHere=n=>DRAW.present.some(x=>norm(resolveName(x))===norm(resolveName(n)));
+const tblCount=n=>Math.min(TABLE_IDS.length,Math.floor(n/4));
+function drawDraw(fresh){
+  $('drawChips').innerHTML=drawPool().map(n=>`<button data-dn="${esc(n)}" aria-pressed="${isHere(n)}">${avHTML(n,'sm')}${esc(n)}</button>`).join('');
+  const n=DRAW.present.length,t=tblCount(n),wait=n-t*4;
+  $('drawCount').textContent=n<4?(n?`${n} موجودين · لازم 4 عالأقل`:'ما نقّيت حدا لسا')
+    :`${n} موجودين · ${t} ${t===1?'طاولة':'طاولات'}${wait?` · ${wait} بيستنّو`:''}`;
+  $('drawGo').disabled=n<4;$('drawGo').textContent=DRAW.res?'🎲 قرعة جديدة':'🎲 اعمل القرعة';
+  const r=DRAW.res;
+  if(!r){$('drawRes').innerHTML='';return;}
+  const team=(cls,a,b)=>`<div class="drawteam ${cls}"><span class="avpair">${avHTML(a)}${avHTML(b)}</span><span dir="auto">${esc(a)} + ${esc(b)}</span></div>`;
+  $('drawRes').className='drawres'+(fresh?' fresh':'');
+  $('drawRes').innerHTML=r.tables.map((p,i)=>`<div class="drawtable"><h4>${esc(tableName(TABLE_IDS[i]))}</h4>
+      ${team('a',p[0],p[1])}<div class="drawvs">ضد</div>${team('b',p[2],p[3])}
+      ${atSetup?`<button class="use" data-use="${i}">✅ حطّن عاللعبة</button>`:''}</div>`).join('')
+    +(r.wait.length?`<div class="drawwait">⏳ بيستنّو الدور: ${r.wait.map(esc).join('، ')}</div>`:'')
+    +`<button class="ghost" id="drawShare">📤 شارك القرعة</button>`;
+}
+function rnd(n){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n;}catch(e){return Math.floor(Math.random()*n);}}
+function doDraw(){
+  const L=DRAW.present.map(n=>resolveName(n));
+  for(let i=L.length-1;i>0;i--){const j=rnd(i+1);[L[i],L[j]]=[L[j],L[i]];}
+  const t=tblCount(L.length),tables=[];
+  for(let i=0;i<t;i++)tables.push(L.slice(i*4,i*4+4));
+  DRAW.res={tables,wait:L.slice(t*4),at:Date.now()};drawSave();drawDraw(true);
+  try{navigator.vibrate&&navigator.vibrate(30);}catch(e){}
+}
+function drawText(){const r=DRAW.res;if(!r)return '';
+  return '🎲 قرعة بلوط\n'+r.tables.map((p,i)=>`${tableName(TABLE_IDS[i])}: ${p[0]} + ${p[1]}  ضد  ${p[2]} + ${p[3]}`).join('\n')+(r.wait.length?`\nبيستنّو: ${r.wait.join('، ')}`:'');}
+function useTable(i){
+  const p=DRAW.res&&DRAW.res.tables[i];if(!p)return;
+  const tid=TABLE_IDS[i];
+  if(tid!==TABLE&&!tableRunning(tableGame(tid)))switchTable(tid);
+  if(tableRunning(S)){toast('في لعبة شغّالة عهالطاولة');return;}
+  // team A sits تحت+فوق (0,2), team B يمين+يسار (1,3)
+  [p[0],p[2],p[1],p[3]].forEach((n,s)=>setSeat(s,n));
+  try{closePick();drawTeamNote();drawFirst();}catch(e){}
+  drawSheet.hidden=true;toast('✅ انحطّو عالطاولة، نقّي مين يوزّع وابدأ');
+  setTimeout(()=>{try{$('firstDealer').scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}},60);
+}
+function openDraw(){drawDraw(false);drawSheet.hidden=false;}
+$('openDraw').addEventListener('click',openDraw);
+$('drawChips').addEventListener('click',e=>{const b=e.target.closest('[data-dn]');if(!b)return;const n=b.dataset.dn;
+  if(isHere(n))DRAW.present=DRAW.present.filter(x=>norm(resolveName(x))!==norm(resolveName(n)));else DRAW.present.push(n);
+  drawSave();drawDraw(false);});
+function addNew(){const v=$('drawNew').value.trim().replace(/\s+/g,' ').slice(0,24);if(!v)return;
+  DRAW.extra=(DRAW.extra||[]).filter(x=>norm(x)!==norm(v)).concat([v]);if(!isHere(v))DRAW.present.push(v);
+  $('drawNew').value='';drawSave();drawDraw(false);}
+$('drawAdd').onclick=addNew;
+$('drawNew').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addNew();}});
+$('drawGo').onclick=()=>{if(DRAW.present.length>=4)doDraw();};
+$('drawRes').addEventListener('click',async e=>{
+  const u=e.target.closest('[data-use]');if(u){useTable(+u.dataset.use);return;}
+  if(e.target.closest('#drawShare')){const t=drawText();
+    try{if(navigator.share){await navigator.share({text:t});return;}}catch(err){if(err&&err.name==='AbortError')return;}
+    try{await navigator.clipboard.writeText(t);toast('انتسخت القرعة، الصقها بواتساب');}catch(err){toast('ما قدرت إنسخ');}}
+});
+$('drawClose').onclick=()=>{drawSheet.hidden=true;};
+drawSheet.addEventListener('click',e=>{if(e.target===drawSheet)drawSheet.hidden=true;});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!drawSheet.hidden)drawSheet.hidden=true;});
+
+// ---------- live avatars from the cloud ----------
+const _oi=window.onlineInit;
+window.onlineInit=(api,db,auth)=>{_oi(api,db,auth);
+  try{api.onSnapshot(api.collection(db,'avatars'),snap=>{const m={};
+    snap.docs.forEach(d=>{const v=d.data();if(v&&typeof v.img==='string'&&v.img.startsWith('data:image/'))m[d.id]=v;});
+    AVS=m;avRefresh();},e=>console.warn('avatars',e));}catch(e){}
+};
+}
 </script>
 
 </body>
