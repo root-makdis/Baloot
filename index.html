@@ -611,6 +611,14 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .mv.up{color:var(--us)} .mv.down{color:var(--them)} .mv.new{color:var(--gold);font-size:.6rem}
 .prow.none{opacity:.72}
 .prow.none .pbar{visibility:hidden}
+/* scoreboard avatars */
+.tav{display:flex;justify-content:center;align-items:center;margin:2px 0 -2px}
+.tav .av.tv{width:clamp(44px,13vw,58px);height:clamp(44px,13vw,58px);font-size:clamp(1.1rem,5vw,1.5rem);border:2.5px solid var(--c);box-shadow:0 4px 12px rgba(0,0,0,.45)}
+.tav .av.tv+.av.tv{margin-inline-start:-14px}
+.tav .av.tv:first-child{position:relative;z-index:1}
+.team.lead .tav .av.tv{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 35%,transparent),0 4px 14px rgba(0,0,0,.5)}
+@media (prefers-reduced-motion:no-preference){.tav:not([hidden]) .av.tv{animation:avIn .5s cubic-bezier(.2,.9,.3,1.3) both}.tav .av.tv+.av.tv{animation-delay:.08s}}
+@keyframes avIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 .mvnote{margin:-6px 0 0;text-align:center;font-size:.8rem;font-weight:700;color:var(--muted)}
 .mvnote[hidden]{display:none}
 .pwho{display:flex;align-items:center;gap:12px;min-width:0}
@@ -711,6 +719,7 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
   <div class="tablelbl" id="tableLbl" hidden></div>
   <section class="board" aria-label="النتيجة">
     <div class="team us" id="tA">
+      <span class="tav" id="tavA" hidden></span>
       <span class="tn">نحن</span>
       <span class="players" id="plA"></span>
       <div class="score" id="totA">0</div>
@@ -719,6 +728,7 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
     </div>
     <span class="vs">ضد</span>
     <div class="team them" id="tB">
+      <span class="tav" id="tavB" hidden></span>
       <span class="tn">هنن</span>
       <span class="players" id="plB"></span>
       <div class="score" id="totB">0</div>
@@ -1145,6 +1155,7 @@ function render(){
     [['A','#tA','plA'],['B','#tB','plB']].forEach(([t,sel,pl])=>{const el=document.querySelector(sel+' .tn'),n=two(t);
       if(n){el.innerHTML=`<span>${esc(n[0])}</span> <i>و</i> <span>${esc(n[1])}</span>`;el.classList.add('pair');}else{el.textContent=nm(t);el.classList.remove('pair');}
       document.querySelector(sel).classList.toggle('named',!!n);});
+    drawBoardAv();
     $('buyA').textContent=LA;$('buyB').textContent=LB;$('kabA').textContent=LA;$('kabB').textContent=LB;
     const r2=document.querySelectorAll('.res2 span');if(r2.length>1){r2[0].textContent=LA;r2[1].textContent=LB;}
     const ch=document.querySelectorAll('#colhead span');if(ch.length>3){ch[2].textContent=LA;ch[3].textContent=LB;}
@@ -1220,6 +1231,12 @@ let AVS={};   // doc id -> {p:player id, name, img:'data:image/jpeg;base64,…',
 function avImg(name){const id=pid(name);if(!id)return null;let alt=null;
   for(const k in AVS){const a=AVS[k];if(!a||typeof a.img!=='string')continue;if(a.p===id)return a.img;if(!alt&&pid(a.name||'')===id)alt=a.img;}return alt;}
 const avHue=id=>{let h=7;for(const c of id)h=(h*31+c.codePointAt(0))>>>0;return h%360;};
+// avatars of the two players of each team on the scoreboard
+function drawBoardAv(){[['A',[0,2]],['B',[1,3]]].forEach(([t,ix])=>{const el=$('tav'+t);if(!el)return;
+  const n=ix.map(i=>resolveName((S.players||[])[i]||'').trim());
+  if(!n.every(Boolean)){el.hidden=true;el.innerHTML='';el.dataset.k='';return;}
+  const html=n.map(x=>avHTML(x,'tv')).join('');if(el.dataset.k===html&&!el.hidden)return;   // unchanged: keep it still
+  el.dataset.k=html;el.innerHTML=html;el.hidden=false;});}
 function avHTML(name,cls=''){const n=resolveName(name||'').trim();if(!n)return '';const img=avImg(n);
   return img&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img)
     ?`<span class="av ${cls}" aria-hidden="true"><img src="${img}" alt="" loading="lazy"></span>`
@@ -2474,6 +2491,7 @@ const _r=render;render=function(){_r.apply(this,arguments);try{presWrite(false);
 const avDocId=id=>encodeURIComponent(id).slice(0,400);
 function avRefresh(){
   try{if(view==='stats'&&!renaming)renderStats();}catch(e){}
+  try{drawBoardAv();}catch(e){}
   try{if(pickSeat!=null)openPick(pickSeat);}catch(e){}
   try{if(!drawSheet.hidden)drawDraw();}catch(e){}
 }
