@@ -623,8 +623,10 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .av.xs{width:20px;height:20px;font-size:.62rem;border-width:1px}
 .av.md{width:30px;height:30px;font-size:.85rem}
 .avpair .av.md+.av.md{margin-inline-start:-9px}
-.seat .pname{display:inline-flex;align-items:center;gap:5px}
-.seat .pname>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* dealer table: small face above the full name; long names wrap instead of being cut */
+#miniTable .seat .pname{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 8px;max-width:100%;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;text-align:center}
+#miniTable .seat .pname>span{overflow-wrap:anywhere}
+#miniTable .seat .pname .av.xs{width:22px;height:22px;font-size:.66rem}
 .seat.deal .pname .av{border-color:var(--gold-ink)}
 /* winner: the two winners' faces */
 .winav{display:flex;justify-content:center;margin:4px 0 2px}
