@@ -634,7 +634,7 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .winav .av.wv+.av.wv{margin-inline-start:-16px}
 @media (prefers-reduced-motion:no-preference){.winner.pop .winav .av{animation:avIn .6s .15s cubic-bezier(.2,.9,.3,1.4) both}.winner.pop .winav .av+.av{animation-delay:.25s}}
 /* podium: top 3 players */
-.podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:8px;padding:12px 12px 0;background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--gold) 16%,var(--felt-2)),var(--felt-2));border:1px solid color-mix(in srgb,var(--gold) 35%,transparent);border-radius:22px;overflow:hidden}
+.podium{display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:end;gap:8px;padding:12px 12px 0;background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--gold) 16%,var(--felt-2)),var(--felt-2));border:1px solid color-mix(in srgb,var(--gold) 35%,transparent);border-radius:22px;overflow:hidden}
 :root[data-skin] .podium{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .podium[hidden]{display:none}
 .pod{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:var(--fg);padding:0;min-width:0}
@@ -642,11 +642,12 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .pod .pmedal{font-size:1.3rem;line-height:1;margin-bottom:-2px}
 .pod .ppt{font-weight:900;font-variant-numeric:tabular-nums;font-size:.95rem}
 .pod .ppt.pos{color:var(--us)} .pod .ppt.neg{color:var(--them)}
-.av.pd{width:60px;height:60px;font-size:1.5rem;border-width:2.5px}
-.av.pd1{width:78px;height:78px;font-size:2rem;border:3px solid var(--gold);box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 25%,transparent),0 8px 20px rgba(0,0,0,.45)}
+.av.pd{width:50px;height:50px;font-size:1.25rem;border-width:2px}
+.av.pd1{width:60px;height:60px;font-size:1.55rem;border:3px solid var(--gold);box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 25%,transparent),0 8px 20px rgba(0,0,0,.45)}
 .pod .step{display:grid;place-items:center;width:100%;margin-top:4px;border-radius:14px 14px 6px 6px;font-style:normal;font-weight:900;font-size:1.3rem;color:var(--gold-ink);
   background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 92%,#fff),color-mix(in srgb,var(--gold) 70%,#000));box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
-.pod.p1 .step{height:64px} .pod.p2 .step{height:44px;opacity:.85} .pod.p3 .step{height:30px;opacity:.72}
+.pod.p1 .step{height:46px} .pod.p2 .step{height:32px;opacity:.85} .pod.p3 .step{height:22px;opacity:.72;font-size:1.05rem}
+.pod .ppt .mv{display:inline;margin:0 4px 0 0}
 .pod.on .av{outline:3px solid var(--gold);outline-offset:2px}
 @media (prefers-reduced-motion:no-preference){.pod{animation:podIn .5s cubic-bezier(.2,.8,.2,1) both}.pod.p1{animation-delay:.05s}.pod.p2{animation-delay:.15s}.pod.p3{animation-delay:.25s}}
 @keyframes podIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
@@ -1305,18 +1306,20 @@ function renderPlayers(entries){
   if(statsPlayer&&!list.some(p=>p.id===statsPlayer))statsPlayer=null;
   renderDupes();renderAliases();
   const medal=i=>['🥇','🥈','🥉'][i]||`<span class="rk">${i+1}</span>`;
-  const top=list.filter(p=>p.done).slice(0,3);
-  $('podium').hidden=top.length<3;
-  if(top.length>=3)$('podium').innerHTML=[1,0,2].map(k=>{const p=top[k];return `<button class="pod p${k+1}${statsPlayer===p.id?' on':''}" data-id="${esc(p.id)}">
+  // the top 3 stand on the podium; the list below then goes on from number 4
+  const top=list.slice(0,3),podium=top.length===3&&top.every(p=>p.done&&!p.none);
+  $('podium').hidden=!podium;
+  if(podium)$('podium').innerHTML=[1,0,2].map(k=>{const p=top[k];return `<button class="pod p${k+1}${statsPlayer===p.id?' on':''}" data-id="${esc(p.id)}">
       <span class="pmedal">${['🥇','🥈','🥉'][k]}</span>${avHTML(p.name,k?'pd':'pd1')}<b dir="auto">${esc(p.name)}</b>
-      <span class="ppt ${p.points>0?'pos':p.points<0?'neg':''}">${signed(p.points)}</span><i class="step">${k+1}</i></button>`;}).join('');
-  $('plist').innerHTML=list.length?list.map((p,i)=>`<button class="prow hasav${p.none?' none':''}${statsPlayer===p.id?' on':''}" data-id="${esc(p.id)}">
+      <span class="ppt ${p.points>0?'pos':p.points<0?'neg':''}">${signed(p.points)}${mvHTML(before,p.id,k)}</span><i class="step">${k+1}</i></button>`;}).join('');
+  const skip=podium?3:0;
+  $('plist').innerHTML=list.length>skip?list.slice(skip).map((p,j)=>{const i=j+skip;return `<button class="prow hasav${p.none?' none':''}${statsPlayer===p.id?' on':''}" data-id="${esc(p.id)}">
       <span class="pm">${p.none?'<span class="rk">–</span>':medal(i)+mvHTML(before,p.id,i)}</span>
       ${avHTML(p.name)}
       <span class="pinfo"><span class="pn" dir="auto">${esc(p.name)}</span>${p.none?'<span class="psub">ما لعب لسا</span>':`<span class="psub"><b class="us">${p.wins}</b>–<b class="them">${p.losses}</b> · ${p.done?pct(p.rate):'–'}</span>`}</span>
       ${p.none?'<span></span>':`<span class="ppts ${p.points>0?'pos':p.points<0?'neg':''}">${signed(p.points)}<small>نقطة</small></span>`}
-      <i class="pbar"><i style="width:${p.done?Math.round(p.rate*100):0}%"></i></i></button>`).join('')
-    :'<div class="empty">ما في لاعبين بهالفترة. اكتبوا الأسامي ببداية اللعبة.</div>';
+      <i class="pbar"><i style="width:${p.done?Math.round(p.rate*100):0}%"></i></i></button>`;}).join('')
+    :podium?'':'<div class="empty">ما في لاعبين بهالفترة. اكتبوا الأسامي ببداية اللعبة.</div>';
   const p=list.find(x=>x.id===statsPlayer);
   $('pdetail').hidden=!p;
   if(!p)return;
