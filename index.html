@@ -637,6 +637,7 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .drawdone{display:grid;grid-template-columns:2fr 1fr;gap:8px}
 .drawdone button{border-radius:12px;padding:11px;font-weight:900}
 .drawdone .ok{border:1.5px solid var(--us);background:color-mix(in srgb,var(--us) 20%,transparent);color:var(--fg)}
+.drawno{text-align:center;font-weight:900;color:var(--gold);font-size:.9rem}
 .drawwait{text-align:center;font-weight:700;color:var(--muted);font-size:.9rem}
 @media (prefers-reduced-motion:no-preference){.drawres.fresh .drawtable{animation:drawIn .45s cubic-bezier(.2,.8,.2,1) both}.drawres.fresh .drawtable:nth-child(2){animation-delay:.12s}.drawres.fresh .drawtable:nth-child(3){animation-delay:.24s}}
 @keyframes drawIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
@@ -2536,23 +2537,22 @@ function drawDraw(fresh){
   if(!r){$('drawRes').innerHTML='';return;}
   const team=(cls,a,b)=>`<div class="drawteam ${cls}"><span class="avpair">${avHTML(a)}${avHTML(b)}</span><span dir="auto">${esc(a)} + ${esc(b)}</span></div>`;
   $('drawRes').className='drawres'+(fresh?' fresh':'');
-  $('drawRes').innerHTML=r.tables.map((p,i)=>!p?'':`<div class="drawtable"><h4>${esc(tableName(TABLE_IDS[i]))}</h4>
+  const no=DRAW.n>1?`<div class="drawno">🎲 قرعة رقم ${DRAW.n}</div>`:'';
+  $('drawRes').innerHTML=no+r.tables.map((p,i)=>!p?'':`<div class="drawtable"><h4>${esc(tableName(TABLE_IDS[i]))}</h4>
       ${team('a',p[0],p[1])}<div class="drawvs">ضد</div>${team('b',p[2],p[3])}
       ${atSetup?`<button class="use" data-use="${i}">✅ حطّن عاللعبة</button>`:''}</div>`).join('')
     +(r.wait.length?`<div class="drawwait">⏳ بيستنّو الدور: ${r.wait.map(esc).join('، ')}</div>`:'')
     +`<div class="drawdone"><button class="ok" id="drawOk">✅ تمام، شفناها · امسح</button><button class="ghost" id="drawShare">📤 شارك</button></div>`;
 }
-function rnd(n){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n;}catch(e){return Math.floor(Math.random()*n);}}
-const teamKeys=r=>{const k=new Set();if(r)r.tables.forEach(p=>{[[p[0],p[1]],[p[2],p[3]]].forEach(m=>k.add(m.map(norm).sort().join('|')));});return k;};
+// pure chance: the phone's cryptographic random generator, without modulo bias
+function rnd(n){try{const lim=Math.floor(4294967296/n)*n,a=new Uint32Array(1);do{crypto.getRandomValues(a);}while(a[0]>=lim);return a[0]%n;}catch(e){return Math.floor(Math.random()*n);}}
 function shuffled(){const L=DRAW.present.map(n=>resolveName(n));
   for(let i=L.length-1;i>0;i--){const j=rnd(i+1);[L[i],L[j]]=[L[j],L[i]];}
   const t=tblCount(L.length),tables=[];for(let i=0;i<t;i++)tables.push(L.slice(i*4,i*4+4));
   return {tables,wait:L.slice(t*4),at:Date.now()};}
 function doDraw(){
-  // a new draw must really be new: as few teams as possible the same as last time
-  const old=teamKeys(DRAW.res);let best=null,bestSame=1e9;
-  for(let k=0;k<200&&bestSame>0;k++){const r=shuffled();const same=[...teamKeys(r)].filter(x=>old.has(x)).length;if(same<bestSame){best=r;bestSame=same;}}
-  DRAW.res=best;drawDraw(true);
+  // one fair shuffle (Fisher–Yates), no steering: the same teams can come out again, that is chance
+  DRAW.n=(DRAW.n||0)+1;DRAW.res=shuffled();drawDraw(true);
   try{$('drawRes').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}
   try{navigator.vibrate&&navigator.vibrate(30);}catch(e){}
 }
