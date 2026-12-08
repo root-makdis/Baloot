@@ -184,7 +184,7 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 .gitem small{display:block;color:var(--muted);font-size:.82rem}
 .gtag{border-radius:8px;padding:2px 10px;font-weight:800;font-size:.85rem;white-space:nowrap}
 .gtag.win{background:color-mix(in srgb,var(--us) 16%,transparent);color:var(--us)} .gtag.loss{background:color-mix(in srgb,var(--them) 16%,transparent);color:var(--them)} .gtag.open{background:rgba(255,255,255,.08);color:var(--muted)}
-.reset{border:2px solid var(--bad);background:transparent;color:var(--bad);border-radius:14px;padding:12px;font-weight:800;font-size:1.05rem;width:100%}
+.reset{border:2px solid var(--bad);background:var(--felt-2);color:var(--bad);border-radius:14px;padding:12px;font-weight:800;font-size:1.05rem;width:100%}
 .reset.yes{background:var(--bad);color:#2a0b07}
 .reset-confirm{display:flex;flex-direction:column;gap:10px;text-align:center;font-weight:700;background:rgba(255,123,107,.08);border:1px solid rgba(255,123,107,.4);border-radius:16px;padding:12px}
 .reset-confirm div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -367,7 +367,10 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 :root[data-skin="shisha"] .team .tn{text-shadow:0 0 10px var(--c)}
 :root[data-skin="shisha"] .save{background:linear-gradient(90deg,#ff7a3d,#ffb257);box-shadow:0 0 22px color-mix(in srgb,var(--gold) 50%,transparent)}
 :root[data-skin="shisha"] .vs{box-shadow:0 0 14px var(--gold)}
-.exportbtn{border:2px solid var(--gold);background:transparent;color:var(--gold);border-radius:14px;padding:12px;font-weight:800;font-size:1.05rem;width:100%}
+#clearStats{border:0;width:auto;align-self:center;margin-top:18px;padding:10px 16px;min-height:44px;font-size:.9rem;font-weight:700;color:var(--muted);background:var(--felt-2);border-radius:999px}
+#clearStats:hover,#clearStats:focus-visible{color:var(--bad)}
+.reset-confirm{background:color-mix(in srgb,var(--bad) 8%,var(--felt-2))}
+.exportbtn{border:2px solid var(--gold);background:var(--felt-2);color:var(--gold);border-radius:14px;padding:12px;font-weight:800;font-size:1.05rem;width:100%}
 .exportbox{display:flex;flex-direction:column;gap:10px;background:var(--felt-2);border:1.5px solid var(--gold);border-radius:16px;padding:12px;font-weight:700;font-size:.92rem}
 .exportbox textarea{width:100%;background:rgba(0,0,0,.3);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:8px;font:12px ui-monospace,Menlo,monospace;resize:vertical}
 .exportbox div{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
@@ -379,14 +382,16 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .netbox #netLogin[hidden]{display:none}
 .netbox input{background:rgba(0,0,0,.25);border:2px solid var(--gold);border-radius:12px;padding:8px 10px;font-weight:800;font-size:1.1rem;color:var(--fg);min-width:0}
 .netbox #netGo{border:0;border-radius:12px;padding:8px 18px;font-weight:900;background:var(--gold);color:var(--gold-ink)}
-.testtoggle{border:1.5px dashed var(--line);background:transparent;border-radius:999px;padding:4px 12px;font-weight:800;font-size:.85rem;color:var(--muted);white-space:nowrap}
+.testtoggle{border:1.5px dashed var(--line);background:transparent;border-radius:999px;padding:0 14px;min-height:44px;font-weight:800;font-size:.85rem;color:var(--muted);white-space:nowrap}
 .sessrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--card);border-radius:16px;padding:8px 10px}
 .sessrow .sessinfo{flex:1;min-width:0;font-weight:800;font-size:.95rem}
 .sessrow.on .sessinfo{flex-basis:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sessrow.on .endsess{margin-inline-start:auto}
+.sessrow:not(.on) .sessinfo{flex:0 0 auto;white-space:nowrap}
+.sessrow:not(.on) .testtoggle{margin-inline-start:auto}
 .sessrow .clanseg{display:flex;gap:6px}
 .sessrow .clanseg[hidden],.sessrow .endsess[hidden]{display:none}
-.sessrow .clanseg button{border:2px solid var(--line);background:rgba(0,0,0,.15);border-radius:12px;padding:5px 14px;font-weight:800}
+.sessrow .clanseg button{border:2px solid var(--line);background:rgba(0,0,0,.15);border-radius:12px;padding:0 14px;min-height:44px;font-weight:800}
 .endsess{border:1.5px solid var(--line);background:transparent;border-radius:999px;padding:4px 12px;font-weight:800;font-size:.85rem;color:var(--muted)}
 .namepick{display:flex;flex-direction:column;gap:8px;background:var(--felt-2);border:1.5px solid var(--gold);border-radius:16px;padding:10px}
 .namepick[hidden]{display:none}
