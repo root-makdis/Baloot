@@ -13,8 +13,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html,body{margin:0}body{-webkit-user-select:none;user-select:none}input{-webkit-user-select:text;user-select:text}img{max-width:100%}</style>
 <title>حاسبة بلوط</title>
+<meta name="description" content="حاسبة نقاط بلوط: سجّل الجولات، شوف الترتيب، واعمل قرعة الفرق.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Reem+Kufi:wght@700&family=El+Messiri:wght@700&family=Lalezar&family=Aref+Ruqaa:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap">
 <style>
 /* Layout: card-table app, single dark felt theme. Score header → round entry in stacked "cards" → round history list */
 :root{
@@ -250,6 +251,8 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 .day.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 16%,var(--felt-2))}
 .day.on svg{opacity:1}
 /* tabs */
+body.hasnav #stats .stabs{display:none!important}
+body.hasnav #closeStats,body.hasnav .closeSettings{visibility:hidden}
 .stabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--felt-2);border:1px solid var(--line);border-radius:16px;padding:5px}
 .stabs button{border:0;background:transparent;border-radius:12px;padding:10px;font-weight:800;font-size:1.05rem;color:var(--muted)}
 .stabs button[aria-pressed="true"]{background:var(--gold);color:var(--gold-ink)}
@@ -428,7 +431,7 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .sessinfo b{color:var(--gold)}
 .sessinfo small{display:block;color:var(--muted);font-weight:600;font-size:.85rem}
 .clanseg button[aria-pressed="true"]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold)}
-.clans{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;background:var(--felt-2);border:1px solid var(--line);border-radius:16px;padding:5px}
+.clans{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px;background:var(--felt-2);border:1px solid var(--line);border-radius:16px;padding:5px}
 .clans button{border:0;background:transparent;border-radius:12px;padding:9px 6px;font-weight:800;color:var(--muted)}
 .clans button[aria-pressed="true"]{background:var(--gold);color:var(--gold-ink)}
 .endsess2{border:1.5px solid var(--gold-ink);background:transparent;color:var(--gold-ink);border-radius:12px;padding:8px;font-weight:800}
@@ -686,7 +689,7 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .botnav .in{pointer-events:auto;width:min(560px,100%);display:grid;grid-template-columns:repeat(5,1fr);align-items:end;gap:2px;
   padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);border-radius:22px 22px 0 0;
   background:color-mix(in srgb,var(--felt) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 -8px 24px rgba(0,0,0,.35)}
-.botnav button{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:var(--muted);font-weight:800;font-size:.72rem;padding:6px 0 2px;position:relative;min-width:0}
+.botnav button{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:var(--muted);font-weight:800;font-size:.82rem;padding:6px 0 2px;position:relative;min-width:0}
 .botnav button svg{width:24px;height:24px}
 .botnav button[aria-current="true"]{color:var(--gold)}
 .botnav button[aria-current="true"]::before{content:"";position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:28px;height:3px;border-radius:0 0 3px 3px;background:var(--gold)}
@@ -1882,7 +1885,11 @@ function startScene(){cancelAnimationFrame(sceneRaf);drawScene(performance.now()
 addEventListener('resize',()=>drawScene(performance.now()/1000));
 document.addEventListener('visibilitychange',startScene);
 
-function applySkin(){if(S.skin==='casino')S.skin='xmas';const k=SCENES[S.skin]?S.skin:'felt';document.documentElement.setAttribute('data-skin',k);
+// each theme's title font is fetched only when that theme is in use
+const SKIN_FONTS={felt:'Reem+Kufi:wght@700',marina:'El+Messiri:wght@700',xmas:'Lalezar',shisha:'Aref+Ruqaa:wght@700'};
+function loadSkinFont(k){const f=SKIN_FONTS[k];if(!f||document.getElementById('font-'+k))return;
+  const l=document.createElement('link');l.id='font-'+k;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f+'&display=swap';document.head.appendChild(l);}
+function applySkin(){if(S.skin==='casino')S.skin='xmas';const k=SCENES[S.skin]?S.skin:'felt';document.documentElement.setAttribute('data-skin',k);loadSkinFont(k);
   const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=(SKINS.find(x=>x.k===k)||SKINS[0]).bg;startScene();}
 function renderSkins(){
   $('skins').innerHTML=SKINS.map(t=>`<button class="skin" data-k="${t.k}" aria-pressed="${(S.skin||'felt')===t.k}"><div class="sw"><canvas class="pv" data-k="${t.k}" width="320" height="200" aria-hidden="true"></canvas><i>${t.dots.map(c=>`<b style="background:${c}"></b>`).join('')}</i></div><span>${t.n}<small>${t.d}</small></span></button>`).join('');
@@ -2758,7 +2765,8 @@ nav.addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(!b)re
   navSync();});
 function navSync(){const cur=(()=>{try{if(!drawSheet.hidden)return 'draw';}catch(e){}
     return view==='stats'?(statsTab==='players'?'rank':'teams'):view==='settings'?'more':'play';})();
-  nav.querySelectorAll('[data-nav]').forEach(b=>b.setAttribute('aria-current',b.dataset.nav===cur?'true':'false'));}
+  nav.querySelectorAll('[data-nav]').forEach(b=>b.setAttribute('aria-current',b.dataset.nav===cur?'true':'false'));
+  const h=document.querySelector('#stats .setup-head h2');if(h)h.textContent=statsTab==='players'?'الترتيب':'الفرق';}
 const _rN=render;render=function(){_rN.apply(this,arguments);try{navSync();}catch(e){}};
 new MutationObserver(navSync).observe(drawSheet,{attributes:true,attributeFilter:['hidden']});
 const _ts=$('tabTeams').onclick,_tp=$('tabPlayers').onclick;
