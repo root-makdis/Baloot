@@ -1554,6 +1554,8 @@ function gameDetail(g,key){
   </div>`;
 }
 function renderStats(){
+  // exporting all data is only for phones unlocked with the code (or when the app runs without the cloud)
+  {const ok=canEdit();$('exportBtn').hidden=!ok;if(!ok)$('exportBox').hidden=true;}
   try{fillKnownNames();}catch(e){}
   const all=allGames().map(g=>({g,key:g.current?'cur:'+g.table:'g'+gid(g)}));
   renderDays(all);
