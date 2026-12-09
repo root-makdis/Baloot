@@ -376,8 +376,8 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .reset-confirm{background:color-mix(in srgb,var(--bad) 8%,var(--felt-2))}
 .exportbtn{border:2px solid var(--gold);background:var(--felt-2);color:var(--gold);border-radius:14px;padding:12px;font-weight:800;font-size:1.05rem;width:100%}
 .exportbox{display:flex;flex-direction:column;gap:10px;background:var(--felt-2);border:1.5px solid var(--gold);border-radius:16px;padding:12px;font-weight:700;font-size:.92rem}
-.exportbox textarea{width:100%;background:rgba(0,0,0,.3);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:8px;font:12px ui-monospace,Menlo,monospace;resize:vertical}
-.exportbox div{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.exportbox div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.backuprow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .exportbox button{border:1.5px solid var(--gold);border-radius:10px;padding:8px;font-weight:800;background:transparent;color:var(--gold)}
 .exportbox button:first-child{background:var(--gold);color:var(--gold-ink)}
 .netchip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 12px;font-weight:700;font-size:.85rem;color:var(--fg)}
@@ -1009,11 +1009,14 @@ body.hasnav .gamefoot:not(:has(.lockinfo:not([hidden]))){display:none}
     <h2 class="sh">آخر الألعاب</h2>
     <div class="glist" id="glist"></div>
     </div>
-    <button class="exportbtn" id="exportBtn">📤 سحب كل البيانات</button>
-    <div class="exportbox" id="exportBox" hidden>
-      <span>هاد كل شي محفوظ على هالموبايل: كل الألعاب والجولات والأسامي. انسخو وابعتو بواتساب أو الصقو عند Claude.</span>
-      <textarea id="exportText" readonly dir="ltr" rows="6"></textarea>
-      <div><button id="exportCopy">انسخ</button><button id="exportShare">شارك</button><button id="exportClose">سكّر</button></div>
+    <div class="backuprow" id="backupRow">
+      <button class="exportbtn" id="exportBtn">📤 احفظ نسخة</button>
+      <button class="exportbtn" id="importBtn">📥 رجّع نسخة</button>
+      <input type="file" id="importFile" accept=".json,application/json,text/plain" hidden>
+    </div>
+    <div class="exportbox" id="importBox" hidden>
+      <span id="importText"></span>
+      <div><button id="importYes">إي، رجّع</button><button id="importNo">لا</button></div>
     </div>
     <button class="reset" id="clearStats">↺ تصفير الإحصائيات</button>
     <div class="reset-confirm" id="clearStats2" hidden>
@@ -1282,6 +1285,7 @@ function render(){
 }
 // ---- stats: day folders, team view, player view ----
 let statsDay='all', statsClan='all', statsTab='teams', statsPlayer=null;
+let importPending=null;   // games from a backup file waiting for 'إي، رجّع'
 const pad2=n=>String(n).padStart(2,'0');
 const dayKey=t=>{const d=new Date(t);return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;};
 function dayLabel(k){const now=new Date(),y=new Date(now);y.setDate(now.getDate()-1);
@@ -1579,7 +1583,7 @@ function gameDetail(g,key){
 }
 function renderStats(){
   // exporting and resetting all data is only for phones unlocked with the code (or when the app runs without the cloud)
-  {const ok=canEdit();$('exportBtn').hidden=!ok;if(!ok)$('exportBox').hidden=true;}
+  {const ok=canEdit();$('backupRow').hidden=!ok;if(!ok){$('importBox').hidden=true;importPending=null;}}
   try{fillKnownNames();}catch(e){}
   const all=allGames().map(g=>({g,key:g.current?'cur:'+g.table:'g'+gid(g)}));
   renderDays(all);
@@ -1970,16 +1974,37 @@ $('glist').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.t
 $('clearStats').onclick=()=>{$('clearStats').hidden=true;$('clearStats2').hidden=false;};
 $('resetYes').onclick=()=>{if(!canEdit()||staleCheck())return;LOG('reset',S.history.length+' لعبة');cloudDelGames(S.history);S.history=[];S.statsReset=Date.now();persist();renderStats();};
 $('resetNo').onclick=()=>{$('clearStats').hidden=false;$('clearStats2').hidden=true;};
-// ---- export everything saved on this phone as text ----
-const exportData=()=>'BALOOT-DATA '+JSON.stringify(Object.assign({exportedAt:new Date().toISOString(),table:TABLE,tables:REMOTE_TABLES},S));
-$('exportBtn').onclick=()=>{staleCheck();$('exportText').value=exportData();$('exportBox').hidden=false;$('exportShare').hidden=!navigator.share;
-  setTimeout(()=>{try{$('exportBox').scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}},30);};
-$('exportClose').onclick=()=>{$('exportBox').hidden=true;};
-$('exportCopy').onclick=async()=>{const ta=$('exportText');let ok=false;
-  try{await navigator.clipboard.writeText(ta.value);ok=true;}catch(e){}
-  if(!ok){try{ta.focus();ta.select();ta.setSelectionRange(0,ta.value.length);ok=document.execCommand('copy');}catch(e){}}
-  toast(ok?'انتسخت كل البيانات ✓':'ما زبط النسخ. اضغط مطوّل عالنص واختار «تحديد الكل» وبعدين «نسخ»');};
-$('exportShare').onclick=async()=>{try{await navigator.share({title:'بيانات البلوط',text:$('exportText').value});}catch(e){if(e&&e.name!=='AbortError')toast('ما زبطت المشاركة، استعمل «انسخ»');}};
+// ---- backup: everything saved on this phone as a .json file, and putting a file back ----
+const exportData=()=>JSON.stringify(Object.assign({baloot:1,exportedAt:new Date().toISOString(),table:TABLE,tables:REMOTE_TABLES},S));
+const dstamp=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+$('exportBtn').onclick=async()=>{if(!canEdit())return;staleCheck();
+  const name='baloot-'+dstamp()+'.json',blob=new Blob([exportData()],{type:'application/json'});
+  // phones: the share menu (save to Files, WhatsApp, mail…); computers: a normal download
+  let file=null;try{file=new File([blob],name,{type:'application/json'});}catch(e){}
+  const touch=window.matchMedia&&matchMedia('(pointer:coarse)').matches;
+  if(file&&touch&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:'نسخة البلوط'});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);toast('💾 انحفظت النسخة: '+name);};
+$('importBtn').onclick=()=>{if(!canEdit())return;$('importFile').value='';$('importFile').click();};
+$('importFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
+  let data=null;try{let txt=await f.text();e.target.value='';txt=txt.trim().replace(/^BALOOT-DATA\s*/,'');data=JSON.parse(txt);}catch(err){}
+  const list=data&&Array.isArray(data.history)?data.history.filter(g=>g&&typeof g==='object'&&g.start&&Array.isArray(g.rounds)):null;
+  if(!list){toast('هاد الملف مش نسخة بلوط');return;}
+  const have=new Set(S.history.map(gid)),fresh=[],seen=new Set();
+  list.forEach(g=>{const id=gid(g);if(!have.has(id)&&!seen.has(id)){seen.add(id);fresh.push(g);}});
+  if(!fresh.length){toast('✓ كل الألعاب يلي بالملف موجودة أصلاً');return;}
+  const last=Math.max(...list.map(g=>g.end||g.start||0));
+  importPending=fresh;
+  $('importText').textContent=`بالملف ${list.length} لعبة (آخر وحدة ${fmtDate(last)}). ${fresh.length} منهن مش موجودين هون ورح ينضافو. ما رح ينمسح ولا يتغيّر شي.`;
+  $('importBox').hidden=false;setTimeout(()=>{try{$('importBox').scrollIntoView({behavior:'smooth',block:'center'});}catch(err){}},30);});
+$('importNo').onclick=()=>{importPending=null;$('importBox').hidden=true;};
+$('importYes').onclick=()=>{const list=importPending;importPending=null;$('importBox').hidden=true;
+  if(!list||!canEdit())return;
+  const games=list.map(g=>{const c=clean(g);delete c.current;delete c.table;return c;});
+  if(NET.api){games.forEach(outboxAdd);S.history=mergedHistory();saveLocal();flushOutbox();}   // online: added like any game not uploaded yet
+  else{S.history=S.history.concat(games).sort((a,b)=>(a.start||0)-(b.start||0));persist();}
+  LOG('import',games.length+' لعبة');renderStats();toast('📥 انضافت '+games.length+' لعبة ✓');};
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function buildSetup(){
   try{fillKnownNames();}catch(e){}
@@ -2345,7 +2370,7 @@ window.onlineInit=(api,db,auth)=>{
   api.onAuthStateChanged(auth,u=>{NET.unlocked=!!u;if(u)NET.err='';renderNet();afterSync();});
 };
 // actions that change data need the code
-const WRITE_SEL='.x,#roundDelYes,.gyes,#resetYes,#clearStats,.renok,.dupyes,.dupno,[data-unalias],.gdel,[data-ren],[data-photo],[data-unphoto]';
+const WRITE_SEL='.x,#roundDelYes,.gyes,#resetYes,#clearStats,#importBtn,#importYes,.renok,.dupyes,.dupno,[data-unalias],.gdel,[data-ren],[data-photo],[data-unphoto]';
 document.addEventListener('click',e=>{
   if(!NET.api||NET.unlocked)return;const t=e.target.closest(WRITE_SEL);if(!t)return;
   e.preventDefault();e.stopImmediatePropagation();toast('🔒 المسح والتعديل بس مع الكود');view='settings';render();setTimeout(()=>{try{$('netCode').focus();}catch(err){}},50);
@@ -2578,8 +2603,8 @@ window.logAction=(type,summary)=>{if(!NET.api)return;const a=NET.api,now=Date.no
 
 // ---------- logs (only with the code) ----------
 let VIS=[],ACT=[],unsubs=[],logsOn=false;
-const ACT_ICON={cancel:'❌',delete_game:'🗑',reset:'↺',session_start:'🌙',session_end:'🏁',new_game:'🃏',test_game:'🧪',rename:'✏️',photo:'📷'};
-const ACT_TXT={cancel:'ألغى لعبة',delete_game:'حذف لعبة',reset:'صفّر الإحصائيات',session_start:'بلّش سهرة',session_end:'خلّص السهرة',new_game:'بلّش لعبة',test_game:'بلّش لعبة تجربة',rename:'غيّر اسم',photo:'غيّر صورة'};
+const ACT_ICON={cancel:'❌',delete_game:'🗑',reset:'↺',session_start:'🌙',session_end:'🏁',new_game:'🃏',test_game:'🧪',rename:'✏️',photo:'📷',import:'📥'};
+const ACT_TXT={cancel:'ألغى لعبة',delete_game:'حذف لعبة',reset:'صفّر الإحصائيات',session_start:'بلّش سهرة',session_end:'خلّص السهرة',new_game:'بلّش لعبة',test_game:'بلّش لعبة تجربة',rename:'غيّر اسم',photo:'غيّر صورة',import:'رجّع نسخة'};
 function logsSync(){
   const want=!!(NET.api&&NET.unlocked);
   if(want===logsOn)return;logsOn=want;
@@ -2597,7 +2622,7 @@ const dayRange=k=>{const [y,m,d]=k.split('-').map(Number);return [new Date(y,m-1
 const dayLabel=k=>{if(k===today())return 'اليوم';if(k===yday())return 'مبارح';const [y,m,d]=k.split('-').map(Number);let w='';
   try{w=new Intl.DateTimeFormat('ar',{weekday:'long'}).format(new Date(y,m-1,d));}catch(e){}return (w?w+' ':'')+d+'/'+m;};
 const hhmm=t=>{try{return new Intl.DateTimeFormat('ar-u-nu-latn',{hour:'numeric',minute:'2-digit'}).format(new Date(t));}catch(e){return new Date(t).toLocaleTimeString();}};
-const IMP=['cancel','delete_game','reset','rename','photo','test_game'];   // what you usually want to check
+const IMP=['cancel','delete_game','reset','rename','photo','test_game','import'];   // what you usually want to check
 const LV={day:today(),kind:'act',filter:'imp'};
 let dayActs=null,dayUnsub=null,dayKey=null;
 function dayStop(){if(dayUnsub){try{dayUnsub();}catch(e){}}dayUnsub=null;dayKey=null;dayActs=null;}
