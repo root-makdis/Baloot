@@ -1578,7 +1578,7 @@ function gameDetail(g,key){
   </div>`;
 }
 function renderStats(){
-  // exporting all data is only for phones unlocked with the code (or when the app runs without the cloud)
+  // exporting and resetting all data is only for phones unlocked with the code (or when the app runs without the cloud)
   {const ok=canEdit();$('exportBtn').hidden=!ok;if(!ok)$('exportBox').hidden=true;}
   try{fillKnownNames();}catch(e){}
   const all=allGames().map(g=>({g,key:g.current?'cur:'+g.table:'g'+gid(g)}));
@@ -1599,7 +1599,7 @@ function renderStats(){
     const del=pendingDel===key?`<div class="gconfirm"><span>تحذف هاللعبة من الإحصائيات؟</span><button class="gyes" data-key="${key}">إي، احذف</button><button class="gno">لا</button></div>`:'';
     return `<div class="gitem${del?' asking':''}${openGame===key?' open':''}" data-key="${key}"><div class="gmain" role="button" tabindex="0" aria-expanded="${openGame===key}" data-open="${key}">${named?`<div class="gs gpair"><span class="gp${t.done&&t.A>t.B?' gwin':''}"><span>${t.done&&t.A>t.B?'🏆 ':''}${esc(pn[0]+' + '+pn[2])}</span><b>${fmt(t.A)}</b></span><span class="gp${t.done&&t.B>t.A?' gwin':''}"><span>${t.done&&t.B>t.A?'🏆 ':''}${esc(pn[1]+' + '+pn[3])}</span><b>${fmt(t.B)}</b></span></div><div>${ctag}</div>`:`<div class="gs"><span class="us">نحن ${fmt(t.A)}</span> – <span class="them">${fmt(t.B)} هنن</span>${ctag}</div>`}<small>${fmtDate(g.start)} · ${fmtDur(gameDur(g))}${names}</small><span class="gmore" aria-hidden="true">${openGame===key?'▲ سكّر التفاصيل':'▼ التفاصيل'}</span></div>${tag}<button class="gdel" data-key="${key}" aria-label="احذف اللعبة">🗑</button>${del}${openGame===key?gameDetail(g,key):''}</div>`;
   }).join(''):'<div class="empty">ما في ألعاب لسا.</div>';
-  $('clearStats').hidden=false;$('clearStats2').hidden=true;
+  $('clearStats').hidden=!canEdit();$('clearStats2').hidden=true;
 }
 const SKINS=[
   {k:'felt',n:'المجلس',d:'قهوة وورق',bg:'#1a100a',dots:['#e3b45a','#7fd6b0','#f09a7f']},
@@ -1968,7 +1968,7 @@ $('glist').addEventListener('click',e=>{
 });
 $('glist').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-open]')){e.preventDefault();e.target.click();}});
 $('clearStats').onclick=()=>{$('clearStats').hidden=true;$('clearStats2').hidden=false;};
-$('resetYes').onclick=()=>{if(staleCheck())return;LOG('reset',S.history.length+' لعبة');cloudDelGames(S.history);S.history=[];S.statsReset=Date.now();persist();renderStats();};
+$('resetYes').onclick=()=>{if(!canEdit()||staleCheck())return;LOG('reset',S.history.length+' لعبة');cloudDelGames(S.history);S.history=[];S.statsReset=Date.now();persist();renderStats();};
 $('resetNo').onclick=()=>{$('clearStats').hidden=false;$('clearStats2').hidden=true;};
 // ---- export everything saved on this phone as text ----
 const exportData=()=>'BALOOT-DATA '+JSON.stringify(Object.assign({exportedAt:new Date().toISOString(),table:TABLE,tables:REMOTE_TABLES},S));
