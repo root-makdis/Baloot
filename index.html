@@ -59,6 +59,20 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .bar{width:100%;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--c);border-radius:3px;transition:width .5s}
 .team.lead{box-shadow:0 0 0 2px var(--c) inset}
+/* the score cards follow the score: ahead green, behind red, level (or 0–0) gold. Everything else keeps the team colours. */
+@property --c{syntax:'<color>';inherits:true;initial-value:#e3b45a}
+.team{transition:--c .7s ease,box-shadow .7s ease}
+.team.ahead{--c:var(--ok)} .team.behind{--c:var(--bad)} .team.even{--c:var(--gold)}
+.team .overtake{position:absolute;bottom:8px;left:50%;transform:translate(-50%,6px);z-index:2;white-space:nowrap;background:var(--c);color:#0c1a10;border-radius:999px;padding:1px 10px;font-weight:900;font-size:.78rem;opacity:0;pointer-events:none}
+.team.overtook .overtake{animation:overtake 2.2s ease both}
+.team.overtook{animation:overpulse .9s ease}
+@keyframes overtake{0%{opacity:0;transform:translate(-50%,6px)}15%,75%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
+@keyframes overpulse{0%{transform:scale(1)}35%{transform:scale(1.045)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.team{transition:none}.team.overtook{animation:none}.team.overtook .overtake{animation:none;opacity:1}}
+.stickybar .sa.ahead,.stickybar .sb.ahead{color:var(--ok)} .stickybar .sa.behind,.stickybar .sb.behind{color:var(--bad)} .stickybar .sa.even,.stickybar .sb.even{color:var(--gold)}
+/* draw and statistics: no team colours */
+.drawteam.a,.drawteam.b{border-inline-start-color:color-mix(in srgb,var(--gold) 55%,transparent)}
+.gitem .gs .us,.gitem .gs .them,.ptable .us,.ptable .them,.gdt .us,.gdt .them,.gdr .us,.gdr .them,.gdteam.us span,.gdteam.us b,.gdteam.them span,.gdteam.them b{color:var(--fg)}
 .vs{align-self:center;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--felt);border:1.5px solid color-mix(in srgb,var(--gold) 50%,transparent);color:var(--gold);font-weight:800;font-size:.85rem}
 .winner{background:var(--gold);color:var(--gold-ink);border-radius:16px;padding:12px;font-weight:900;text-align:center;font-size:1.2rem}
 
@@ -827,6 +841,7 @@ body.hasnav .gamefoot:not(:has(.lockinfo:not([hidden]))){display:none}
   <div class="tablelbl" id="tableLbl" hidden></div>
   <section class="board" aria-label="النتيجة">
     <div class="team us" id="tA">
+      <span class="overtake" aria-hidden="true">صاروا قدّام</span>
       <span class="tav" id="tavA" hidden></span>
       <span class="tn">نحن</span>
       <span class="players" id="plA"></span>
@@ -836,6 +851,7 @@ body.hasnav .gamefoot:not(:has(.lockinfo:not([hidden]))){display:none}
     </div>
     <span class="vs">ضد</span>
     <div class="team them" id="tB">
+      <span class="overtake" aria-hidden="true">صاروا قدّام</span>
       <span class="tav" id="tavB" hidden></span>
       <span class="tn">هنن</span>
       <span class="players" id="plB"></span>
@@ -1267,7 +1283,6 @@ function render(){
   $('empty').hidden=!!S.rounds.length;$('colhead').hidden=!S.rounds.length;
   $('totA').textContent=fmt(tA);$('totB').textContent=fmt(tB);
   $('barA').style.width=Math.min(100,tA/TARGET*100)+'%';$('barB').style.width=Math.min(100,tB/TARGET*100)+'%';
-  $('tA').classList.toggle('lead',tA>tB);$('tB').classList.toggle('lead',tB>tA);
   const tt=syncEnd(), done=tt.done, over=tA>=TARGET||tB>=TARGET, tie=!done&&!tt.extra&&over&&tA===tB;
   const leftLbl=(me,other)=>done?(me>other?'ربحوا 🏆':'خسروا'):me>=TARGET?(tt.extra?'لفة إضافية':'تعادل'):`باقي ${fmt(TARGET-me)}`;
   $('leftA').textContent=leftLbl(tA,tB);$('leftB').textContent=leftLbl(tB,tA);
@@ -2522,13 +2537,25 @@ document.querySelectorAll('.team').forEach(t=>{if(!t.querySelector('.glow')){con
 // mark a local save (capture phase: runs before the app's own save handler)
 $('save').addEventListener('click',()=>{FX.local=Date.now();},true);
 // show the old numbers while a delayed animation is pending
-function holdOld(){const p=FX.pend;if(!p)return;
+// ahead = green, behind = red, level = gold; a change of leader during a game pulses the new leader
+let leadWas=null,leadGame=null;
+window.setLead=function(a,b){const w=a>b?'A':b>a?'B':null,cards={A:$('tA'),B:$('tB')},sb={A:$('sbA'),B:$('sbB')};
+  ['A','B'].forEach(t=>{const st=!w?'even':w===t?'ahead':'behind';
+    [cards[t],sb[t]].forEach(el=>{if(!el)return;['ahead','behind','even'].forEach(c=>el.classList.toggle(c,c===st));});
+    cards[t].classList.toggle('lead',w===t);});
+  const g=S.start;
+  if(leadGame!==g){leadGame=g;leadWas=null;cards.A.classList.remove('overtook');cards.B.classList.remove('overtook');}
+  if(w&&leadWas&&leadWas!==w){const el=cards[w];el.classList.remove('overtook');void el.offsetWidth;el.classList.add('overtook');
+    clearTimeout(el._ot);el._ot=setTimeout(()=>el.classList.remove('overtook'),2300);try{navigator.vibrate&&navigator.vibrate(30);}catch(e){}}
+  if(w)leadWas=w;
+};
+function holdOld(){const p=FX.pend;if(!p)return;setLead(p.fa,p.fb);
   $('totA').textContent=fmt(p.fa);$('totB').textContent=fmt(p.fb);
   $('barA').style.width=barW(p.fa);$('barB').style.width=barW(p.fb);
   if(p.win)$('winner').hidden=true;}
 function play(fromA,fromB,winNow){
   const {a,b}=tot();
-  countUp($('totA'),fromA,a);countUp($('totB'),fromB,b);
+  countUp($('totA'),fromA,a);countUp($('totB'),fromB,b);setLead(a,b);
   $('barA').style.width=barW(a);$('barB').style.width=barW(b);
   if(a>fromA)restart($('tA'),'gain');if(b>fromB)restart($('tB'),'gain');
   if(winNow&&totals(S.rounds).done){$('winner').hidden=false;restart($('winner'),'pop');confetti();}
@@ -2555,7 +2582,7 @@ function fxAfter(){
       FX.pend={fa,fb,win,timer:setTimeout(()=>{const p=FX.pend;FX.pend=null;play(p.fa,p.fb,p.win);},SAVE_DELAY)};
     }else if(!FX.pend){play(FX.a,FX.b,winNow);}
   }else if(FX.ready&&sameGame&&done&&!FX.done&&!FX.pend){$('winner').hidden=false;restart($('winner'),'pop');confetti();}
-  holdOld();
+  holdOld();if(!FX.pend)setLead(a,b);
   Object.assign(FX,{a,b,n,start:S.start,done,screen:key,ready:true});
   sticky();
 }
