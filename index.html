@@ -245,6 +245,10 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 /* skip inside the dealer box */
 .dealer .skip{margin-top:2px}
 /* day folders */
+.sesstools{display:flex;flex-direction:column;gap:8px}
+.sesstool{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 8px;border:1.5px dashed var(--line);background:var(--felt-2);border-radius:14px;padding:8px 12px;min-height:44px;font-weight:800;color:var(--gold)}
+.sesstool small{color:var(--muted);font-weight:700}
+.sesstool.undo{color:var(--muted)}
 .days{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
 .day{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--line);background:var(--felt-2);border-radius:14px;padding:8px 12px;font-weight:700;color:var(--fg);white-space:nowrap}
 .day svg{color:var(--gold);opacity:.85}
@@ -993,6 +997,7 @@ body.hasnav .gamefoot:not(:has(.lockinfo:not([hidden]))){display:none}
     </div>
     <div class="clans" id="clanFilter" role="group" aria-label="الكلان"></div>
     <div class="days" id="dayFolders" role="group" aria-label="السهرات"></div>
+    <div class="sesstools" id="sessTools" hidden></div>
     <div class="stabs" role="group">
       <button id="tabTeams" aria-pressed="true">الفرق</button>
       <button id="tabPlayers" aria-pressed="false">اللاعبين</button>
@@ -1138,6 +1143,13 @@ let atSetup=true;
 const clanName=c=>CLANS[c]||OLD_CLANS[c]||'عامة';
 let setupClan=null;
 function sessionList(){const L=(S.sessions||[]).slice();if(S.session)L.push(Object.assign({active:true},S.session));return L;}
+// merged evenings (needs the code): S.sessMerged = {laterId: earlierId}. Games keep their own id; everything shows them under the earlier one.
+function sessKey(id){if(id==null)return id;const M=S.sessMerged||{};let k=String(id),n=0;while(M[k]!=null&&n++<50)k=String(M[k]);return k;}
+// one entry per evening as the stats show it: merged evenings count as one, from the first start to the last end
+function sessGroups(){const G={};sessionList().forEach(x=>{const k=sessKey(x.id),g=G[k];
+    if(!g)G[k]=Object.assign({},x,{id:k,start:x.start,parts:[x]});
+    else{g.parts.push(x);g.start=Math.min(g.start,x.start);if(x.active)g.active=true;if(x.end)g.end=Math.max(g.end||0,x.end);}});
+  Object.values(G).forEach(g=>{const root=g.parts.find(x=>String(x.id)===g.id);if(root)g.clan=root.clan;});return G;}
 // who am I (name saved once on this phone) + action log hook (filled in by the presence script)
 const ME=()=>{try{return JSON.parse(localStorage.getItem('baloot-name')||'""')||'';}catch(e){return '';}};
 const MEID=()=>{try{return JSON.parse(localStorage.getItem('baloot-dev')||'""')||'';}catch(e){return '';}};
@@ -1361,7 +1373,7 @@ function avHTML(name,cls=''){const n=resolveName(name||'').trim();if(!n)return '
     ?`<span class="av ${cls}" aria-hidden="true"><img src="${img}" alt="" loading="lazy"></span>`
     :`<span class="av ${cls}" style="--h:${avHue(norm(n))}" aria-hidden="true">${esc([...n][0]||'?')}</span>`;}
 // ---- ▲▼ movement: rank now vs rank before the last سهرة (only when looking at all سهرات) ----
-const sessOf=g=>g.session?'s'+g.session:'d'+dayKey(g.start||0);
+const sessOf=g=>g.session?'s'+sessKey(g.session):'d'+dayKey(g.start||0);
 function rankMoves(entries,tableFn){
   if(statsDay!=='all')return null;
   let last=null,lastT=-1;
@@ -1541,13 +1553,29 @@ function renderDays(all){
   $('clanFilter').innerHTML=cbtn('all','الكل')+cbtn('sharika','شركة')+cbtn('anshakhde','انشخدة');
   // session folders (for the chosen clan)
   const inClan=all.filter(x=>statsClan==='all'||(x.g.clan||'general')===statsClan);
-  const counts={};inClan.forEach(x=>{const k=x.g.session?String(x.g.session):'none';counts[k]=(counts[k]||0)+1;});
-  const sess=sessionList().filter(x=>counts[String(x.id)]).sort((a,b)=>b.start-a.start);
+  const counts={};inClan.forEach(x=>{const k=x.g.session?sessKey(x.g.session):'none';counts[k]=(counts[k]||0)+1;});
+  const SG=sessGroups(),sess=Object.values(SG).filter(x=>counts[x.id]).sort((a,b)=>b.start-a.start);
   if(statsDay!=='all'&&!counts[statsDay])statsDay='all';
   const icon='<svg viewBox="0 0 20 16" width="16" height="13" aria-hidden="true"><path fill="currentColor" d="M1 3a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z"/></svg>';
   const chip=(k,label,n)=>`<button class="day${statsDay===k?' on':''}" data-day="${esc(k)}">${icon}<span>${esc(label)}</span><em>${n}</em></button>`;
-  $('dayFolders').innerHTML=chip('all','كل السهرات',inClan.length)+sess.map(x=>chip(String(x.id),sessLabel(x),counts[String(x.id)])).join('')+(counts.none?chip('none','بلا سهرة',counts.none):'');
+  $('dayFolders').innerHTML=chip('all','كل السهرات',inClan.length)+sess.map(x=>{const twin=sess.some(y=>y!==x&&sessLabel(y)===sessLabel(x));return chip(String(x.id),sessLabel(x)+(twin?' · '+fmtTime(x.start):'')+(x.parts.length>1?' 🔗':''),counts[String(x.id)]);}).join('')+(counts.none?chip('none','بلا سهرة',counts.none):'');
+  drawSessTools(SG,sess,counts);
 }
+// merge the chosen evening into the evening before it (same clan), or undo a merge. Only with the code.
+let mergeAsk=null;
+function drawSessTools(SG,sess,counts){const box=$('sessTools');if(!box)return;
+  const cur=statsDay!=='all'&&statsDay!=='none'?SG[statsDay]:null;
+  if(!cur||!canEdit()){box.hidden=true;box.innerHTML='';mergeAsk=null;return;}
+  const fmtS=x=>{let d='';try{d=new Intl.DateTimeFormat('ar-u-nu-latn',{weekday:'long',day:'numeric',month:'long'}).format(new Date(x.start));}catch(e){}return d+' · '+fmtTime(x.start);};
+  // the closest earlier evening of the same clan that has games
+  const prev=Object.values(SG).filter(x=>x.id!==cur.id&&x.clan===cur.clan&&x.start<cur.start&&counts[x.id]).sort((a,b)=>b.start-a.start)[0];
+  let h='';
+  if(mergeAsk&&prev&&mergeAsk===cur.id)
+    h+=`<div class="rconfirm"><span>تدمج هالسهرة (${counts[cur.id]} ${counts[cur.id]===1?'لعبة':'ألعاب'}) مع سهرة ${esc(clanName(prev.clan))} ${esc(fmtS(prev))} (${counts[prev.id]} ${counts[prev.id]===1?'لعبة':'ألعاب'})؟ بيصيرو سهرة وحدة، وفيك تفكّ الدمج بعدين.</span><div><button class="ryes" data-merge-yes="${esc(cur.id)}" data-into="${esc(prev.id)}">إي، ادمج</button><button class="rno" data-merge-no>لا</button></div></div>`;
+  else if(prev)h+=`<button class="sesstool" data-merge="${esc(cur.id)}">🔗 ادمج مع السهرة يلي قبلها <small>${esc(fmtS(prev))}</small></button>`;
+  const kids=cur.parts.filter(x=>String(x.id)!==cur.id);
+  kids.forEach(x=>{h+=`<button class="sesstool undo" data-unmerge="${esc(String(x.id))}">↩️ فكّ دمج سهرة ${esc(fmtTime(x.start))}</button>`;});
+  box.innerHTML=h;box.hidden=!h;}
 // ---- one game in detail (آخر الألعاب) ----
 let openGame=null, openAnim=false;
 function projText(c){const L=PROJ.filter(p=>c&&c[p.k]).map(p=>p.ar+(c[p.k]>1?' ×'+c[p.k]:''));return L.length?L.join('، '):'–';}
@@ -1562,7 +1590,7 @@ function gameDetail(g,key){
     ['A','B'].forEach(t=>{const c=(r.proj&&r.proj[t])||{};PROJ.forEach(p=>{if(c[p.k]){st[t].proj[p.k]=(st[t].proj[p.k]||0)+c[p.k];st[t].pp+=c[p.k]*p.v;}});});
     run.A+=sc.A;run.B+=sc.B;rows.push({i,r,sc,run:{A:run.A,B:run.B}});});
   const t=totals(g.rounds||[]),win=t.done?(t.A>t.B?'A':'B'):null;
-  const sess=g.session?sessionList().find(x=>String(x.id)===String(g.session)):null;
+  const sess=g.session?sessGroups()[sessKey(g.session)]:null;
   const info=[fmtDate(g.start),'المدة '+fmtDur(gameDur(g)),g.clan&&CLANS[g.clan]?'كلان '+clanName(g.clan):'',sess?'سهرة '+sessLabel(sess).replace(/ \(هلق\)$/,''):'',g.table?tableName(g.table):''].filter(Boolean).map(esc).join(' · ');
   const cell=(t,v,cls='')=>`<td class="${cls}">${v}</td>`;
   const teamRow=(lab,f)=>`<tr><th scope="row">${lab}</th>${cell('A',f('A'),'us')}${cell('B',f('B'),'them')}</tr>`;
@@ -1593,7 +1621,7 @@ function renderStats(){
   try{fillKnownNames();}catch(e){}
   const all=allGames().map(g=>({g,key:g.current?'cur:'+g.table:'g'+gid(g)}));
   renderDays(all);
-  const entries=all.filter(x=>(statsClan==='all'||(x.g.clan||'general')===statsClan)&&(statsDay==='all'||(x.g.session?String(x.g.session):'none')===statsDay));
+  const entries=all.filter(x=>(statsClan==='all'||(x.g.clan||'general')===statsClan)&&(statsDay==='all'||(x.g.session?sessKey(x.g.session):'none')===statsDay));
   $('tabTeams').setAttribute('aria-pressed',statsTab==='teams');$('tabPlayers').setAttribute('aria-pressed',statsTab==='players');
   $('teamStats').hidden=statsTab!=='teams';$('playerStats').hidden=statsTab!=='players';
   renderPlayers(entries);
@@ -1937,10 +1965,22 @@ $('skins').addEventListener('click',e=>{const b=e.target.closest('.skin');if(!b)
 document.querySelectorAll('.openSettings').forEach(b=>b.addEventListener('click',()=>{view='settings';render();window.scrollTo({top:0});}));
 document.querySelectorAll('.closeSettings').forEach(b=>b.addEventListener('click',()=>{view='game';render();window.scrollTo({top:0});}));
 applySkin();
-document.querySelectorAll('.openStats').forEach(b=>b.addEventListener('click',()=>{if(S.session){statsClan=S.session.clan;statsDay=String(S.session.id);}view='stats';render();window.scrollTo({top:0});}));
+document.querySelectorAll('.openStats').forEach(b=>b.addEventListener('click',()=>{if(S.session){statsClan=S.session.clan;statsDay=sessKey(S.session.id);}view='stats';render();window.scrollTo({top:0});}));
 $('closeStats').onclick=()=>{view='game';render();window.scrollTo({top:0});};
 $('clanFilter').addEventListener('click',e=>{const b=e.target.closest('[data-clan]');if(!b)return;statsClan=b.dataset.clan;statsDay='all';statsPlayer=null;statsPair=null;pendingDel=null;renderStats();});
-$('dayFolders').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;statsDay=b.dataset.day;pendingDel=null;renderStats();});
+$('dayFolders').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;statsDay=b.dataset.day;pendingDel=null;mergeAsk=null;renderStats();});
+$('sessTools').addEventListener('click',e=>{const t=e.target;
+  const m=t.closest('[data-merge]');if(m){mergeAsk=m.dataset.merge;renderStats();return;}
+  if(t.closest('[data-merge-no]')){mergeAsk=null;renderStats();return;}
+  const y=t.closest('[data-merge-yes]');if(y){mergeAsk=null;if(!canEdit()||staleCheck()){renderStats();return;}
+    const from=y.dataset.mergeYes,into=y.dataset.into;if(sessKey(into)===from){renderStats();return;}
+    S.sessMerged=Object.assign({},S.sessMerged||{},{[from]:into});LOG('sess_merge',clanName((sessGroups()[into]||{}).clan)+' · '+fmtTime(+from)+' ← '+fmtTime(+into));
+    statsDay=sessKey(into);persist();renderStats();toast('🔗 صارو سهرة وحدة');return;}
+  const u=t.closest('[data-unmerge]');if(u){if(!canEdit()||staleCheck())return;const k=u.dataset.unmerge,M=Object.assign({},S.sessMerged||{});
+    // the evenings merged into this one stay with the one before it
+    const up=M[k];Object.keys(M).forEach(x=>{if(M[x]===k)M[x]=up;});delete M[k];S.sessMerged=M;
+    LOG('sess_unmerge','سهرة '+fmtTime(+k));persist();renderStats();toast('↩️ انفكّ الدمج');}
+});
 $('tabTeams').onclick=()=>{statsTab='teams';renderStats();};
 $('pairList').addEventListener('click',e=>{const b=e.target.closest('[data-pair]');if(!b)return;statsPair=statsPair===b.dataset.pair?null:b.dataset.pair;renderStats();
   if(statsPair)setTimeout(()=>{try{$('pairDetail').scrollIntoView({behavior:'smooth',block:'start'});}catch(err){}},30);});
@@ -2619,8 +2659,8 @@ window.logAction=(type,summary)=>{if(!NET.api)return;const a=NET.api,now=Date.no
 
 // ---------- logs (only with the code) ----------
 let VIS=[],ACT=[],unsubs=[],logsOn=false;
-const ACT_ICON={cancel:'❌',delete_game:'🗑',reset:'↺',session_start:'🌙',session_end:'🏁',new_game:'🃏',test_game:'🧪',rename:'✏️',photo:'📷',import:'📥'};
-const ACT_TXT={cancel:'ألغى لعبة',delete_game:'حذف لعبة',reset:'صفّر الإحصائيات',session_start:'بلّش سهرة',session_end:'خلّص السهرة',new_game:'بلّش لعبة',test_game:'بلّش لعبة تجربة',rename:'غيّر اسم',photo:'غيّر صورة',import:'رجّع نسخة'};
+const ACT_ICON={cancel:'❌',delete_game:'🗑',reset:'↺',session_start:'🌙',session_end:'🏁',new_game:'🃏',test_game:'🧪',rename:'✏️',photo:'📷',import:'📥',sess_merge:'🔗',sess_unmerge:'↩️'};
+const ACT_TXT={cancel:'ألغى لعبة',delete_game:'حذف لعبة',reset:'صفّر الإحصائيات',session_start:'بلّش سهرة',session_end:'خلّص السهرة',new_game:'بلّش لعبة',test_game:'بلّش لعبة تجربة',rename:'غيّر اسم',photo:'غيّر صورة',import:'رجّع نسخة',sess_merge:'دمج سهرتين',sess_unmerge:'فكّ دمج سهرة'};
 function logsSync(){
   const want=!!(NET.api&&NET.unlocked);
   if(want===logsOn)return;logsOn=want;
@@ -2638,7 +2678,7 @@ const dayRange=k=>{const [y,m,d]=k.split('-').map(Number);return [new Date(y,m-1
 const dayLabel=k=>{if(k===today())return 'اليوم';if(k===yday())return 'مبارح';const [y,m,d]=k.split('-').map(Number);let w='';
   try{w=new Intl.DateTimeFormat('ar',{weekday:'long'}).format(new Date(y,m-1,d));}catch(e){}return (w?w+' ':'')+d+'/'+m;};
 const hhmm=t=>{try{return new Intl.DateTimeFormat('ar-u-nu-latn',{hour:'numeric',minute:'2-digit'}).format(new Date(t));}catch(e){return new Date(t).toLocaleTimeString();}};
-const IMP=['cancel','delete_game','reset','rename','photo','test_game','import'];   // what you usually want to check
+const IMP=['cancel','delete_game','reset','rename','photo','test_game','import','sess_merge','sess_unmerge'];   // what you usually want to check
 const LV={day:today(),kind:'act',filter:'imp'};
 let dayActs=null,dayUnsub=null,dayKey=null;
 function dayStop(){if(dayUnsub){try{dayUnsub();}catch(e){}}dayUnsub=null;dayKey=null;dayActs=null;}
@@ -2879,7 +2919,7 @@ nav.innerHTML=`<div class="in">
   <button data-nav="more">${ic.more}<span>الإعدادات</span></button></div>`;
 document.body.appendChild(nav);document.body.classList.add('hasnav');
 const top0=()=>window.scrollTo({top:0});
-function goStats(tab){if(view!=='stats'&&S.session){statsClan=S.session.clan;statsDay=String(S.session.id);}statsTab=tab;view='stats';render();top0();}
+function goStats(tab){if(view!=='stats'&&S.session){statsClan=S.session.clan;statsDay=sessKey(S.session.id);}statsTab=tab;view='stats';render();top0();}
 nav.addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(!b)return;const k=b.dataset.nav;
   try{if(!drawSheet.hidden&&k!=='draw')drawSheet.hidden=true;}catch(err){}
   if(k==='rank')goStats('players');
