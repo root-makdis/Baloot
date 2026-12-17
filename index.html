@@ -71,8 +71,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 @media (prefers-reduced-motion:reduce){.team{transition:none}.team.overtook{animation:none}.team.overtook .overtake{animation:none;opacity:1}}
 .stickybar .sa.ahead,.stickybar .sb.ahead{color:var(--ok)} .stickybar .sa.behind,.stickybar .sb.behind{color:var(--bad)} .stickybar .sa.even,.stickybar .sb.even{color:var(--gold)}
 /* draw and statistics: no team colours */
-.drawteam.a,.drawteam.b{border-inline-start-color:color-mix(in srgb,var(--gold) 55%,transparent)}
-.gitem .gs .us,.gitem .gs .them,.ptable .us,.ptable .them,.gdt .us,.gdt .them,.gdr .us,.gdr .them,.gdteam.us span,.gdteam.us b,.gdteam.them span,.gdteam.them b{color:var(--fg)}
+#drawRes .drawteam.a,#drawRes .drawteam.b{border-inline-start-color:color-mix(in srgb,var(--gold) 55%,transparent)}
+#stats .gitem .gs .us,#stats .gitem .gs .them,#stats .ptable .us,#stats .ptable .them,#stats .gdt .us,#stats .gdt .them,#stats .gdr .us,#stats .gdr .them,#stats .gdteam.us span,#stats .gdteam.us b,#stats .gdteam.them span,#stats .gdteam.them b{color:var(--fg)}
 .vs{align-self:center;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--felt);border:1.5px solid color-mix(in srgb,var(--gold) 50%,transparent);color:var(--gold);font-weight:800;font-size:.85rem}
 .winner{background:var(--gold);color:var(--gold-ink);border-radius:16px;padding:12px;font-weight:900;text-align:center;font-size:1.2rem}
 
@@ -766,7 +766,19 @@ body.hasnav .gamefoot:not(:has(.lockinfo:not([hidden]))){display:none}
 .drawdone .ok{border:1.5px solid var(--us);background:color-mix(in srgb,var(--us) 20%,transparent);color:var(--fg)}
 .drawno{text-align:center;font-weight:900;color:var(--gold);font-size:.9rem}
 .drawwait{text-align:center;font-weight:700;color:var(--muted);font-size:.9rem}
-@media (prefers-reduced-motion:no-preference){.drawres.fresh .drawtable{animation:drawIn .45s cubic-bezier(.2,.8,.2,1) both}.drawres.fresh .drawtable:nth-child(2){animation-delay:.12s}.drawres.fresh .drawtable:nth-child(3){animation-delay:.24s}}
+@media (prefers-reduced-motion:no-preference){.drawres.fresh .drawtable{animation:drawIn .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * .12s)}}
+/* the draw spins: names run through the slots, slow down and land one by one; the result was already drawn before */
+.drawteam .avpair{transition:opacity .25s ease,transform .4s cubic-bezier(.2,1.6,.4,1)}
+.drawres.spinning .drawteam.spin .avpair{opacity:0;transform:scale(.5)}
+.drawteam.spin{background:color-mix(in srgb,var(--gold) 10%,rgba(0,0,0,.18))}
+.drawteam.spin span[dir]{color:var(--muted);filter:blur(.4px)}
+.drawteam.landed{animation:drawLand .55s cubic-bezier(.2,1.4,.4,1)}
+@keyframes drawLand{0%{transform:scale(.96)}45%{transform:scale(1.04);box-shadow:0 0 0 2px var(--gold)}100%{transform:scale(1);box-shadow:0 0 0 0 transparent}}
+.drawres.spinning .use,.drawres.spinning .drawdone{opacity:.3;pointer-events:none}
+.drawres.spinning .drawwait{opacity:0}
+.drawres .use,.drawres .drawdone,.drawres .drawwait{transition:opacity .4s}
+.drawres.allin .drawtable{animation:drawGlow 1s ease}
+@keyframes drawGlow{0%,100%{box-shadow:none}40%{box-shadow:0 0 0 2px var(--gold),0 0 24px color-mix(in srgb,var(--gold) 45%,transparent)}}
 @keyframes drawIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 </style>
 <canvas id="scene" aria-hidden="true"></canvas>
@@ -2851,6 +2863,7 @@ function drawPool(){
 const isHere=n=>DRAW.present.some(x=>norm(resolveName(x))===norm(resolveName(n)));
 const tblCount=n=>Math.min(TABLE_IDS.length,Math.floor(n/4));
 function drawDraw(fresh){
+  if(DRAW.spinning&&!fresh)return;
   $('drawChips').innerHTML=drawPool().map(n=>`<button data-dn="${esc(n)}" aria-pressed="${isHere(n)}">${avHTML(n,'sm')}${esc(n)}</button>`).join('');
   const n=DRAW.present.length,t=tblCount(n),wait=n-t*4;
   $('drawCount').textContent=n<4?(n?`${n} موجودين · لازم 4 عالأقل`:'ما نقّيت حدا لسا')
@@ -2862,7 +2875,7 @@ function drawDraw(fresh){
   const team=(cls,a,b)=>`<div class="drawteam ${cls}"><span class="avpair">${avHTML(a)}${avHTML(b)}</span><span dir="auto">${esc(a)} + ${esc(b)}</span></div>`;
   $('drawRes').className='drawres'+(fresh?' fresh':'');
   const no=DRAW.n>1?`<div class="drawno">🎲 قرعة رقم ${DRAW.n}</div>`:'';
-  $('drawRes').innerHTML=no+r.tables.map((p,i)=>!p?'':`<div class="drawtable"><h4>${esc(tableName(TABLE_IDS[i]))}</h4>
+  $('drawRes').innerHTML=no+r.tables.map((p,i)=>!p?'':`<div class="drawtable" style="--i:${i}"><h4>${esc(tableName(TABLE_IDS[i]))}</h4>
       ${team('a',p[0],p[1])}<div class="drawvs">ضد</div>${team('b',p[2],p[3])}
       ${atSetup?`<button class="use" data-use="${i}">✅ حطّن عاللعبة</button>`:''}</div>`).join('')
     +(r.wait.length?`<div class="drawwait">⏳ بيستنّو الدور: ${r.wait.map(esc).join('، ')}</div>`:'')
@@ -2876,9 +2889,31 @@ function shuffled(){const L=DRAW.present.map(n=>resolveName(n));
   return {tables,wait:L.slice(t*4),at:Date.now()};}
 function doDraw(){
   // one fair shuffle (Fisher–Yates), no steering: the same teams can come out again, that is chance
-  DRAW.n=(DRAW.n||0)+1;DRAW.res=shuffled();drawDraw(true);
+  DRAW.n=(DRAW.n||0)+1;DRAW.res=shuffled();DRAW.spinning=false;drawDraw(true);spinDraw();
   try{$('drawRes').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}
   try{navigator.vibrate&&navigator.vibrate(30);}catch(e){}
+}
+// show-only animation: the names run through the slots and land on exactly what shuffled() gave
+function spinDraw(){
+  let rm=false;try{rm=matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){}
+  const res=DRAW.res,box=$('drawRes');if(rm||!res)return;
+  const finals=[];res.tables.forEach(p=>{if(p)finals.push(p[0]+' + '+p[1],p[2]+' + '+p[3]);});
+  const teams=[...box.querySelectorAll('.drawteam')];if(teams.length!==finals.length||!finals.length)return;
+  const pool=res.tables.flat().filter(Boolean).concat(res.wait);
+  const pick=()=>pool[Math.floor(Math.random()*pool.length)];
+  const pair=()=>{const a=pick();let b=pick(),g=0;while(b===a&&g++<6)b=pick();return a+' + '+b;};
+  DRAW.spinning=true;box.classList.add('spinning');$('drawGo').disabled=true;
+  const t0=performance.now();let landed=0;
+  teams.forEach((el,k)=>{const sp=el.querySelector('span[dir]'),stopAt=t0+1000+k*450;let wait=60;el.classList.add('spin');
+    const tick=()=>{if(DRAW.res!==res)return;const now=performance.now();
+      if(now>=stopAt){sp.textContent=finals[k];el.classList.remove('spin');el.classList.add('landed');try{navigator.vibrate&&navigator.vibrate(12);}catch(e){}
+        if(++landed===teams.length)finish();return;}
+      sp.textContent=pair();wait=stopAt-now<500?Math.min(240,wait*1.4):60;setTimeout(tick,wait);};
+    tick();});
+  function finish(){DRAW.spinning=false;box.classList.remove('spinning');box.classList.add('allin');
+    // the names on screen must be exactly the draw
+    teams.forEach((el,k)=>{el.querySelector('span[dir]').textContent=finals[k];});
+    $('drawGo').disabled=DRAW.present.length<4;try{navigator.vibrate&&navigator.vibrate([20,40,30]);}catch(e){}}
 }
 function drawText(){const r=DRAW.res;if(!r)return '';
   return '🎲 قرعة بلوط\n'+r.tables.map((p,i)=>!p?null:`${tableName(TABLE_IDS[i])}: ${p[0]} + ${p[1]}  ضد  ${p[2]} + ${p[3]}`).filter(Boolean).join('\n')+(r.wait.length?`\nبيستنّو: ${r.wait.join('، ')}`:'');}
@@ -2897,7 +2932,7 @@ function useTable(i){
 }
 function openDraw(){drawDraw(false);drawSheet.hidden=false;}
 $('openDraw').addEventListener('click',openDraw);
-$('drawChips').addEventListener('click',e=>{const b=e.target.closest('[data-dn]');if(!b)return;const n=b.dataset.dn;
+$('drawChips').addEventListener('click',e=>{const b=e.target.closest('[data-dn]');if(!b||DRAW.spinning)return;const n=b.dataset.dn;
   if(isHere(n))DRAW.present=DRAW.present.filter(x=>norm(resolveName(x))!==norm(resolveName(n)));else DRAW.present.push(n);
   drawSave();drawDraw(false);});
 function addNew(){const v=$('drawNew').value.trim().replace(/\s+/g,' ').slice(0,24);if(!v)return;
