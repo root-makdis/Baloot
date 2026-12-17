@@ -304,6 +304,7 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .rconfirm div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .rconfirm button{border:1.5px solid var(--bad);border-radius:10px;padding:8px;font-weight:800;background:transparent;color:var(--bad)}
 .rconfirm .ryes{background:var(--bad);color:#2a0b07}
+#endConfirm{color:var(--fg);background:color-mix(in srgb,var(--bad) 14%,var(--felt-2))}
 /* rename / merge players */
 .renbtn{align-self:flex-start;border:1.5px dashed var(--gold);background:transparent;color:var(--gold);border-radius:12px;padding:7px 12px;font-weight:800}
 .ren{display:flex;flex-direction:column;gap:8px;background:var(--card);border-radius:14px;padding:12px}
@@ -774,6 +775,11 @@ body.hasnav .gamefoot:not(:has(.lockinfo:not([hidden]))){display:none}
       <button class="endsess" id="endSession" hidden>خلّص السهرة</button>
       <button class="testtoggle" id="testToggle" aria-pressed="false">🧪 تجربة</button>
     </div>
+    <div class="rconfirm" id="endConfirm" hidden>
+      <span id="endText"></span>
+      <span class="lockmsg" id="endWarn" hidden></span>
+      <div><button class="ryes" id="endYes">إي، خلّصها</button><button class="rno" id="endNo">لا</button></div>
+    </div>
     <div class="rconfirm" id="testConfirm" hidden>
       <span>⚠️ انتبه: هيدي لعبة تجربة وما رح تنحسب بالإحصائيات. متأكد؟</span>
       <div><button class="ryes" id="testYes">إي، لعبة تجربة</button><button class="rno" id="testNo">لا، لعبة عادية</button></div>
@@ -1144,7 +1150,7 @@ function drawSession(){
   try{$('testToggle').setAttribute('aria-pressed',setupTest);}catch(e){}
   const on=!!S.session;
   try{$('sessBlock').classList.toggle('on',on);}catch(e){}
-  $('clanSeg').hidden=on;$('endSession').hidden=!on;
+  $('clanSeg').hidden=on;$('endSession').hidden=!on;if(!on)try{$('endConfirm').hidden=true;}catch(e){}
   if(on)$('sessInfo').innerHTML=`سهرة <b>${esc(clanName(S.session.clan))}</b> شغّالة <small style="display:inline;color:var(--muted);font-weight:600">· من ${esc(fmtTime(S.session.start))}</small>`;
   else{if(!setupClan)setupClan=S.lastClan||null;if(!(setupClan in CLANS))setupClan=null;$('sessInfo').textContent='الكلان:';
     $('clanSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===setupClan));}
@@ -1257,7 +1263,7 @@ function render(){
   if(tie){$('extraTitle').textContent='تعادل فوق الـ 106!';$('extraText').textContent='اللعبة ما خلصت. كمّلوا لحتى فريق يصير قدّام.';}
   else{$('extraTitle').textContent='كبوت فوق الـ 106!';$('extraText').textContent='اللعبة ما خلصت. في لفة إضافية، وبعدها الفريق يلي معو نقاط أكتر بيربح.';}
   if(done&&$('winner').hidden)winAt=Date.now();
-  $('winner').hidden=!done;try{$('endSession2').hidden=!S.session;}catch(e){}
+  $('winner').hidden=!done;try{$('endSession2').hidden=!S.session;if(!S.session)$('endConfirm').hidden=true;}catch(e){}
   if(done)$('winnerText').textContent=`🏆 ربحوا ${nm(tA>tB?'A':'B')}: ${fmt(Math.max(tA,tB))} مقابل ${fmt(Math.min(tA,tB))} · ${fmtDur(gameDur(snapshot()))}`;
   $('entry').hidden=done;$('dealerBox').hidden=done;
   $('roundNo').textContent='الجولة '+(S.rounds.length+1);
@@ -2111,8 +2117,18 @@ $('testToggle').onclick=()=>{setupTest=!setupTest;testOk=false;$('testConfirm').
 $('testYes').onclick=()=>{testOk=true;$('startGame').click();};
 $('testNo').onclick=()=>{setupTest=false;testOk=false;$('testConfirm').hidden=true;drawSession();$('startGame').click();};
 $('clanSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setupClan=b.dataset.c;drawSession();});
-$('endSession').onclick=()=>{if(staleCheck())return;endSession();};
-$('endSession2').onclick=()=>{if(staleCheck())return;endSession();};
+// ending the evening asks first (it cannot be undone without the code); the question opens under the button that was pressed
+function askEndSession(btn){if(staleCheck()||!S.session)return;const box=$('endConfirm'),sid=S.session.id;
+  const n=(S.history||[]).filter(g=>g.session===sid&&g.clan!=='test').length+((S.rounds&&S.rounds.length&&S.gameSession===sid&&S.gameClan!=='test'&&!(S.history||[]).some(g=>g.start===S.start))?1:0);
+  $('endText').textContent=`تخلّص سهرة ${clanName(S.session.clan)} (من ${fmtTime(S.session.start)} · ${n} ${n===1?'لعبة':'ألعاب'})؟ بعدها ما فيك ترجعها.`;
+  let busy=[];try{const RT=REMOTE_TABLES||{};busy=TABLE_IDS.filter(t=>t!==TABLE&&RT[t]&&RT[t].gameSession===sid&&RT[t].rounds&&RT[t].rounds.length&&!totals(RT[t].rounds).done);}catch(e){}
+  $('endWarn').hidden=!busy.length;$('endWarn').textContent=busy.length?'⚠️ في لعبة لسا شغّالة على '+busy.map(tableName).join(' و'):'';
+  (btn.id==='endSession'?$('sessBlock'):btn).insertAdjacentElement('afterend',box);box.hidden=false;
+  setTimeout(()=>{try{box.scrollIntoView({behavior:'smooth',block:'nearest'});}catch(e){}},30);}
+$('endSession').onclick=function(){askEndSession(this);};
+$('endSession2').onclick=function(){askEndSession(this);};
+$('endNo').onclick=()=>{$('endConfirm').hidden=true;};
+$('endYes').onclick=()=>{$('endConfirm').hidden=true;if(staleCheck())return;endSession();};
 $('skip').onclick=()=>{
   if(staleCheck())return;
   if(totals(S.rounds).done||Date.now()-lastSave<400)return;lastSave=Date.now();
@@ -2546,7 +2562,7 @@ $('nameLater').onclick=closeName;
 sheet.addEventListener('click',e=>{if(e.target===sheet)closeName();});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden)closeName();});
 // scoring needs a name (online only): ask first, then continue the same action
-const NEED_NAME='#save,#skip,#startGame,#cancelYes,#occCancel,#occOther,#endSession,#endSession2';
+const NEED_NAME='#save,#skip,#startGame,#cancelYes,#occCancel,#occOther,#endYes';
 document.addEventListener('click',e=>{const t=e.target.closest(NEED_NAME);if(!t||!NET.api||myName())return;
   e.preventDefault();e.stopImmediatePropagation();openName(true,()=>t.click());},true);
 function drawMe(){try{$('meName').textContent=myName()?myName():'لسا ما كتبت اسمك (بتبيّن «'+who({dev:devType()})+'»)';$('meChange').textContent=myName()?'غيّر الاسم':'اكتب اسمك';}catch(e){}}
