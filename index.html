@@ -696,6 +696,8 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .pod .ppt.pos{color:var(--us)} .pod .ppt.neg{color:var(--them)}
 .pod .ppt .mv{display:inline;margin:0 4px 0 0}
 .pod .lead{font-size:.75rem;font-weight:700;color:var(--muted)}
+.pod .pwl{font-size:.82rem;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pod .pwl .us{color:var(--us)} .pod .pwl .them{color:var(--them)}
 .pod.on .av{outline:3px solid var(--gold);outline-offset:3px}
 @media (prefers-reduced-motion:no-preference){.pod{animation:podIn .5s cubic-bezier(.2,.8,.2,1) both}.pod.p1{animation-delay:.05s}.pod.p2{animation-delay:.15s}.pod.p3{animation-delay:.25s}}
 @keyframes podIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
@@ -1439,6 +1441,7 @@ function renderPlayers(entries){
       <span class="face">${k===0?'<span class="crown" aria-hidden="true">👑</span>':''}${avHTML(p.name,k?'pd':'pd1')}<span class="rank">${k+1}</span></span>
       <b dir="auto">${esc(p.name)}</b>
       <span class="ppt ${p.points>0?'pos':p.points<0?'neg':''}">${signed(p.points)}<small>نقطة</small>${mvHTML(before,p.id,k)}</span>
+      <span class="pwl"><b class="us">${p.wins}</b>–<b class="them">${p.losses}</b> · ${pct(p.rate)}</span>
       ${k===0&&leadBy>0?`<span class="lead">متقدّم بـ ${leadBy} ${leadBy===1?'نقطة':'نقاط'}</span>`:''}</button>`;}).join('');
   const skip=podium?3:0;
   $('plist').innerHTML=list.length>skip?list.slice(skip).map((p,j)=>{const i=j+skip;return `<button class="prow hasav${p.none?' none':''}${statsPlayer===p.id?' on':''}" data-id="${esc(p.id)}">
