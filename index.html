@@ -404,6 +404,16 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 .netbox #netLogin{display:grid;grid-template-columns:1fr auto;gap:8px}
 .netbox #netLogin[hidden]{display:none}
 .netbox input{background:rgba(0,0,0,.25);border:2px solid var(--gold);border-radius:12px;padding:8px 10px;font-weight:800;font-size:1.1rem;color:var(--fg);min-width:0}
+.gate{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;background:var(--felt);background-image:radial-gradient(120% 60% at 50% 0%,var(--glow) 0%,transparent 70%)}
+body.gated .botnav,body.gated .wrap{visibility:hidden}
+.gatebox{box-sizing:border-box;width:100%;max-width:340px;display:flex;flex-direction:column;align-items:stretch;gap:12px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:24px 20px}
+.gatebox h2{margin:0;font-size:2rem;font-weight:900;color:var(--gold)}
+.gatebox p{margin:0;color:var(--muted);font-weight:700}
+.gatesuits{letter-spacing:.4em;color:var(--muted)}
+.gatebox input{min-width:0;width:100%;box-sizing:border-box;border:1.5px solid var(--line);background:var(--felt-2);border-radius:14px;padding:12px;font-size:1.1rem;text-align:center}
+.gatebox button{border:0;border-radius:14px;padding:12px;min-height:48px;font-weight:900;font-size:1.1rem;background:var(--gold);color:var(--gold-ink)}
+.gatebox button:disabled{opacity:.6}
+.gateerr{min-height:1.4em;color:var(--bad);font-weight:800}
 .netbox #netGo{border:0;border-radius:12px;padding:8px 18px;font-weight:900;background:var(--gold);color:var(--gold-ink)}
 .testtoggle{border:1.5px dashed var(--line);background:transparent;border-radius:999px;padding:0 14px;min-height:44px;font-weight:800;font-size:.85rem;color:var(--muted);white-space:nowrap}
 .sessrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--card);border-radius:16px;padding:8px 10px}
@@ -2437,6 +2447,29 @@ function renderNet(){
   if(!NET.unlocked&&why[NET.err])$('netText').textContent=why[NET.err]+(NET.errCode?' ('+NET.errCode+')':'');
   $('netLogin').hidden=NET.unlocked;$('netOut').hidden=!NET.unlocked;
 }
+const PLAYER_CODE_KEY='baloot-player-code';
+const isAdmin=u=>!!(u&&u.email&&u.email.toLowerCase()===String(window.FIREBASE_LOGIN_EMAIL||'').toLowerCase());
+// the player code screen: nothing from the cloud is loaded before it (the code is remembered on this phone)
+window.playerGate=(signIn,start)=>{
+  const g=document.createElement('div');g.className='gate';g.setAttribute('role','dialog');g.setAttribute('aria-modal','true');g.setAttribute('aria-labelledby','gateTitle');
+  g.innerHTML=`<form class="gatebox" autocomplete="on"><div class="gatesuits" aria-hidden="true">♠ ♥ ♣ ♦</div><h2 id="gateTitle">بلوط</h2>
+    <p>هالتطبيق بس للشلّة. اكتب كود اللاعبين.</p>
+    <input id="gateCode" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="كود اللاعبين" dir="ltr" aria-label="كود اللاعبين">
+    <button type="submit" id="gateGo">ادخل</button><span class="gateerr" id="gateErr" role="alert"></span></form>`;
+  document.body.appendChild(g);document.body.classList.add('gated');
+  const inp=g.querySelector('#gateCode'),err=g.querySelector('#gateErr'),go=g.querySelector('#gateGo');
+  const tryCode=async(code,quiet)=>{go.disabled=true;err.textContent=quiet?'':'لحظة…';
+    const done=()=>{g.remove();document.body.classList.remove('gated');start();return true;};
+    try{await signIn(code);lsSet(PLAYER_CODE_KEY,code);return done();}
+    catch(e){const c=(e&&e.code)||'';
+      // the admin code also opens the app (then this phone is unlocked straight away)
+      if(!quiet&&/invalid|wrong|user-not-found/.test(c)){try{await signIn(code,window.FIREBASE_LOGIN_EMAIL);return done();}catch(e2){}}if(!quiet)err.textContent=/network/.test(c)?'ما في إنترنت، جرّب كمان شوي':/too-many/.test(c)?'جرّبت كتير، استنّى شوي وجرّب':'الكود غلط';
+      if(/invalid|wrong|user-not-found/.test(c))lsSet(PLAYER_CODE_KEY,'');return false;}
+    finally{go.disabled=false;}};
+  g.querySelector('form').addEventListener('submit',e=>{e.preventDefault();const v=inp.value.trim();if(v)tryCode(v,false);});
+  const saved=lsGet(PLAYER_CODE_KEY,'');
+  if(saved)tryCode(saved,true).then(ok=>{if(!ok)setTimeout(()=>inp.focus(),50);});else setTimeout(()=>inp.focus(),50);
+};
 window.onlineInit=(api,db,auth)=>{
   NET.api=api;NET.db=db;NET.auth=auth;renderNet();
   api.onSnapshot(api.doc(db,'meta','state'),snap=>{
@@ -2454,7 +2487,9 @@ window.onlineInit=(api,db,auth)=>{
     NET.remoteGames=snap.docs.map(d=>d.data());
     S.history=mergedHistory();saveLocal();refreshAll();afterSync();
   },e=>{NET.err='read';renderNet();});
-  api.onAuthStateChanged(auth,u=>{NET.unlocked=!!u;if(u)NET.err='';renderNet();afterSync();});
+  api.onAuthStateChanged(auth,u=>{
+    if(!u&&window.FIREBASE_PLAYER_EMAIL){location.reload();return;}   // no login at all: back to the player code screen
+    NET.unlocked=isAdmin(u);if(u)NET.err='';renderNet();afterSync();});
 };
 // actions that change data need the code
 const WRITE_SEL='.x,#roundDelYes,.gyes,#resetYes,#clearStats,#importBtn,#importYes,.renok,.dupyes,.dupno,[data-unalias],.gdel,[data-ren],[data-photo],[data-unphoto]';
@@ -2468,7 +2503,10 @@ const netLogin=async()=>{const code=$('netCode').value.trim();if(!code)return;
   catch(e){const c=(e&&e.code)||'';NET.errCode=c;
     NET.err=/operation-not-allowed|admin-restricted/.test(c)?'off':/network/.test(c)?'net':/too-many/.test(c)?'many':/unauthorized-domain|requests-from-referer|api-key/.test(c)?'domain':'auth';renderNet();}};
 $('netGo').onclick=netLogin;$('netCode').addEventListener('keydown',e=>{if(e.key==='Enter')netLogin();});
-$('netOut').onclick=()=>{NET.api.signOut(NET.auth);};
+// locking the phone goes back to the player code (kept on this phone), not to nothing
+$('netOut').onclick=async()=>{const pc=lsGet(PLAYER_CODE_KEY,'');
+  if(pc&&window.FIREBASE_PLAYER_EMAIL){try{await NET.api.signIn(NET.auth,window.FIREBASE_PLAYER_EMAIL,pc);toast('🔒 انقفل هالموبايل');return;}catch(e){}}
+  NET.api.signOut(NET.auth);};
 renderNet();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
@@ -2486,7 +2524,8 @@ window.FIREBASE_CONFIG={
   messagingSenderId:"956618032230",
   appId:"1:956618032230:web:fb312254b978756c9e99a7"
 };
-window.FIREBASE_LOGIN_EMAIL="speler@baloot.app";
+window.FIREBASE_LOGIN_EMAIL="speler@baloot.app";   // beheercode (code to edit and delete)
+window.FIREBASE_PLAYER_EMAIL="groep@baloot.app";    // spelerscode: without it the app shows nothing from the cloud
 </script>
 <script type="module">
 const cfg=window.FIREBASE_CONFIG;
@@ -2497,8 +2536,13 @@ if(cfg&&cfg.apiKey&&cfg.apiKey!=='PLAK_HIER'){
     const app=initializeApp(cfg);
     let db;try{db=fs.initializeFirestore(app,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})});}catch(e){db=fs.getFirestore(app);}
     const auth=au.getAuth(app);
-    window.onlineInit({doc:fs.doc,collection:fs.collection,setDoc:fs.setDoc,updateDoc:fs.updateDoc,deleteDoc:fs.deleteDoc,writeBatch:fs.writeBatch,arrayUnion:fs.arrayUnion,deleteField:fs.deleteField,increment:fs.increment,query:fs.query,where:fs.where,orderBy:fs.orderBy,limit:fs.limit,onSnapshot:(ref,next,err)=>fs.onSnapshot(ref,{includeMetadataChanges:true},next,err),
+    const signIn=(email,code)=>au.signInWithEmailAndPassword(auth,email,code);
+    const start=()=>window.onlineInit({doc:fs.doc,collection:fs.collection,setDoc:fs.setDoc,updateDoc:fs.updateDoc,deleteDoc:fs.deleteDoc,writeBatch:fs.writeBatch,arrayUnion:fs.arrayUnion,deleteField:fs.deleteField,increment:fs.increment,query:fs.query,where:fs.where,orderBy:fs.orderBy,limit:fs.limit,onSnapshot:(ref,next,err)=>fs.onSnapshot(ref,{includeMetadataChanges:true},next,err),
       onAuthStateChanged:au.onAuthStateChanged,signIn:au.signInWithEmailAndPassword,signOut:au.signOut},db,auth);
+    // who is signed in on this phone already (Firebase remembers it)
+    const user=await new Promise(r=>{const un=au.onAuthStateChanged(auth,u=>{un();r(u);});});
+    if(user||!window.FIREBASE_PLAYER_EMAIL)start();
+    else window.playerGate((code,email)=>signIn(email||window.FIREBASE_PLAYER_EMAIL,code),start);
   }catch(e){console.warn('online off',e);}
 }
 </script>
@@ -2965,7 +3009,7 @@ window.onlineInit=(api,db,auth)=>{_oi(api,db,auth);
     snap.docs.forEach(d=>{const v=d.data();if(v&&typeof v.img==='string'&&v.img.startsWith('data:image/'))m[d.id]=v;});
     AVS=m;avRefresh();},e=>console.warn('avatars',e));}catch(e){}
   // logging in or out with the code shows or hides the edit buttons
-  try{api.onAuthStateChanged(auth,u=>{if(!u)renaming=null;setTimeout(()=>{try{if(view==='stats')renderStats();}catch(e){}},0);});}catch(e){}
+  try{api.onAuthStateChanged(auth,u=>{if(!isAdmin(u))renaming=null;setTimeout(()=>{try{if(view==='stats')renderStats();}catch(e){}},0);});}catch(e){}
 };
 
 // ===================== bottom menu bar =====================

@@ -2,7 +2,9 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isEditor() { return request.auth != null; }
+    // spelerscode = groep@baloot.app (read and play), beheercode = speler@baloot.app (everything)
+    function isPlayer() { return request.auth != null; }
+    function isEditor() { return request.auth != null && request.auth.token.email == 'speler@baloot.app'; }
 
     function oldS() { return resource.data; }
     function newS() { return request.resource.data; }
@@ -53,23 +55,23 @@ service cloud.firestore {
     }
 
     match /games/{id} {
-      allow read: if true;
-      allow create: if isEditor() || realGame(id);
+      allow read: if isPlayer();
+      allow create: if isEditor() || (isPlayer() && realGame(id));
       allow update, delete: if isEditor();
     }
 
     match /tables/{id} {
-      allow read: if true;
-      allow create: if id in ['t1', 't2', 't3'];
+      allow read: if isPlayer();
+      allow create: if isPlayer() && id in ['t1', 't2', 't3'];
       allow delete: if isEditor();
-      allow update: if isEditor() || addRound() || newGame() || resetTable();
+      allow update: if isEditor() || (isPlayer() && (addRound() || newGame() || resetTable()));
     }
 
     match /meta/state {
-      allow read: if true;
+      allow read: if isPlayer();
       allow create, delete: if isEditor();
       allow update: if isEditor()
-                    || (changed().hasOnly(['session', 'sessions', 'lastClan']) && sessionsOk());
+                    || (isPlayer() && changed().hasOnly(['session', 'sessions', 'lastClan']) && sessionsOk());
     }
 
     function presenceOk(id) {
@@ -83,8 +85,8 @@ service cloud.firestore {
           && newS().get('lastScoreAt', 0) is int;
     }
     match /presence/{id} {
-      allow read: if true;
-      allow create, update: if presenceOk(id);
+      allow read: if isPlayer();
+      allow create, update: if isPlayer() && presenceOk(id);
       allow delete: if isEditor();
     }
 
@@ -100,13 +102,13 @@ service cloud.firestore {
     }
     match /visits/{id} {
       allow read, delete: if isEditor();
-      allow create: if visitOk(id) && newS().get('count', 0) <= 1;
-      allow update: if visitOk(id) && newS().get('count', 0) >= oldS().get('count', 0);
+      allow create: if isPlayer() && visitOk(id) && newS().get('count', 0) <= 1;
+      allow update: if isPlayer() && visitOk(id) && newS().get('count', 0) >= oldS().get('count', 0);
     }
 
     match /actions/{id} {
       allow read, update, delete: if isEditor();
-      allow create: if id.size() <= 60
+      allow create: if isPlayer() && id.size() <= 60
                     && newS().keys().hasOnly(['type', 'name', 'deviceId', 'table', 'at', 'summary'])
                     && newS().get('type', '') is string && newS().get('type', '').size() <= 20
                     && newS().get('name', '') is string && newS().get('name', '').size() <= 30
@@ -116,9 +118,9 @@ service cloud.firestore {
                     && newS().get('summary', '') is string && newS().get('summary', '').size() <= 200;
     }
 
-    // spelersfoto's: iedereen mag kijken, alleen met code uploaden/verwijderen
+    // spelersfoto's: met spelerscode kijken, alleen met code uploaden/verwijderen
     match /avatars/{id} {
-      allow read: if true;
+      allow read: if isPlayer();
       allow delete: if isEditor();
       allow create, update: if isEditor()
           && request.resource.data.img is string
