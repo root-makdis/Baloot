@@ -2136,7 +2136,10 @@ $('npChips').addEventListener('click',e=>{const b=e.target.closest('button');if(
   setSeat(i,b.dataset.name);
   const next=[1,2,3,4].map(k=>(i+k)%4).find(j=>!($('p'+j).value||'').trim());
   if(next!=null)openPick(next);else closePick();});
-$('npType').onclick=()=>{if(pickSeat==null)return;const el=$('p'+pickSeat);closePick();el.readOnly=false;el.focus();try{el.select();}catch(e){}};
+// iPhone: the seat box keeps its focus (as readonly) when the button is tapped, and focus() on a box that already
+// has focus does not open the keyboard. So let go of it first, then focus again, still inside the same tap.
+$('npType').onclick=()=>{if(pickSeat==null)return;const el=$('p'+pickSeat);closePick();
+  if(document.activeElement===el)el.blur();el.readOnly=false;el.focus();try{el.setSelectionRange(0,el.value.length);}catch(e){}};
 $('npClose').onclick=closePick;
 document.addEventListener('click',e=>{if($('namePick').hidden)return;if(e.target.closest('#namePick')||e.target.closest('#setup .seat input'))return;closePick();},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('namePick').hidden)closePick();});
