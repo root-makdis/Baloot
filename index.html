@@ -721,10 +721,10 @@ html,body,button,input,a,label,.seg,.pchip{touch-action:manipulation}
 :root[data-skin="xmas"] .plist{background:rgba(70,6,16,.82)}
 /* bottom menu bar */
 .botnav{position:fixed;left:0;right:0;bottom:0;z-index:55;display:flex;justify-content:center;pointer-events:none}
-.botnav .in{pointer-events:auto;width:min(560px,100%);display:grid;grid-template-columns:repeat(5,1fr);align-items:end;gap:2px;
+.botnav .in{pointer-events:auto;width:min(560px,100%);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:end;gap:0;
   padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);border-radius:22px 22px 0 0;
   background:color-mix(in srgb,var(--felt) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 -8px 24px rgba(0,0,0,.35)}
-.botnav button{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:var(--muted);font-weight:800;font-size:.82rem;padding:6px 0 2px;position:relative;min-width:0}
+.botnav button{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:var(--muted);font-weight:800;font-size:.74rem;padding:6px 0 2px;position:relative;min-width:0}
 .botnav button svg{width:24px;height:24px}
 .botnav button span{white-space:nowrap}
 .botnav button[aria-current="true"]{color:var(--gold)}
@@ -1020,6 +1020,17 @@ body.hasnav .gamefoot:not(:has(.lockinfo:not([hidden]))){display:none}
     <p class="snote">الشكل بينحفظ على هالموبايل بس.</p>
   </div>
 
+  <div id="champs" hidden style="display:flex;flex-direction:column;gap:16px">
+    <div class="setup-head">
+      <button class="pill" id="closeChamps" aria-label="رجوع">→ رجوع</button>
+      <h2>🏆 الأبطال</h2>
+      <span style="width:60px"></span>
+    </div>
+    <div class="starkey"><span><i class="st stg"><svg class="sti" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><use href="#cstar"/></svg></i> بطل شركة</span><span><i class="st stb"><svg class="sti" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><use href="#cstar"/></svg></i> بطل انشخدة</span></div>
+    <div class="champlist" id="champList"></div>
+    <h2 class="sh">سجل المواسم</h2>
+    <div class="seasonlog" id="seasonLog"></div>
+  </div>
   <div id="stats" hidden style="display:flex;flex-direction:column;gap:16px">
     <div class="setup-head">
       <button class="pill" id="closeStats" aria-label="رجوع">→ رجوع</button>
@@ -1027,6 +1038,7 @@ body.hasnav .gamefoot:not(:has(.lockinfo:not([hidden]))){display:none}
       <span style="width:60px"></span>
     </div>
     <div class="clans" id="clanFilter" role="group" aria-label="الكلان"></div>
+    <div class="seasons" id="seasonBar" role="group" aria-label="الموسم" hidden></div>
     <div class="days" id="dayFolders" role="group" aria-label="السهرات"></div>
     <div class="sesstools" id="sessTools" hidden></div>
     <div class="stabs" role="group">
@@ -1035,6 +1047,9 @@ body.hasnav .gamefoot:not(:has(.lockinfo:not([hidden]))){display:none}
     </div>
     <div id="playerStats" hidden style="display:flex;flex-direction:column;gap:14px">
       <div class="dupbox" id="dupBox" hidden></div>
+      <div class="champban" id="champBan" hidden></div>
+      <div class="crownbox" id="crownBox" hidden></div>
+      <div class="shotrow" id="shotRow" hidden><button class="ghost shotbtn" id="rankShot">📸 صورة الترتيب</button></div>
       <div class="podium" id="podium" hidden></div>
       <p class="mvnote" id="mvNote" hidden></p>
       <div class="plist" id="plist"></div>
@@ -1368,6 +1383,7 @@ const pairKey=(a,b)=>[norm(a),norm(b)].sort().join('|');
 // ---- ranking: points = wins×2 − losses; ties → higher win %, more wins, name ----
 const ptsOf=(w,l)=>w*2-l;
 const signed=n=>'\u2066'+(n>0?'+'+n:n<0?'−'+Math.abs(n):'0')+'\u2069';
+const ST=id=>{try{return window.starHTML?window.starHTML(id):'';}catch(e){return '';}};
 function rankCmp(a,b){return b.points-a.points||b.rate-a.rate||b.wins-a.wins||a.name.localeCompare(b.name);}
 function playerTable(entries){
   const P={};
@@ -1440,7 +1456,7 @@ function renderPlayers(entries){
   const leadBy=podium?top[0].points-top[1].points:0;
   if(podium)$('podium').innerHTML=[1,0,2].map(k=>{const p=top[k];return `<button class="pod p${k+1}${statsPlayer===p.id?' on':''}" data-id="${esc(p.id)}">
       <span class="face">${k===0?'<span class="crown" aria-hidden="true">👑</span>':''}${avHTML(p.name,k?'pd':'pd1')}<span class="rank">${k+1}</span></span>
-      <b dir="auto">${esc(p.name)}</b>
+      <b dir="auto">${esc(p.name)}</b>${ST(p.id)}
       <span class="ppt ${p.points>0?'pos':p.points<0?'neg':''}">${signed(p.points)}<small>نقطة</small>${mvHTML(before,p.id,k)}</span>
       <span class="pwl"><b class="us">${p.wins}</b>–<b class="them">${p.losses}</b> · ${pct(p.rate)}</span>
       ${k===0&&leadBy>0?`<span class="lead">متقدّم بـ ${leadBy} ${leadBy===1?'نقطة':'نقاط'}</span>`:''}</button>`;}).join('');
@@ -1448,7 +1464,7 @@ function renderPlayers(entries){
   $('plist').innerHTML=list.length>skip?list.slice(skip).map((p,j)=>{const i=j+skip;return `<button class="prow hasav${p.none?' none':''}${statsPlayer===p.id?' on':''}" data-id="${esc(p.id)}">
       <span class="pm">${p.none?'<span class="rk">–</span>':medal(i)+mvHTML(before,p.id,i)}</span>
       ${avHTML(p.name)}
-      <span class="pinfo"><span class="pn" dir="auto">${esc(p.name)}</span>${p.none?'<span class="psub">ما لعب لسا</span>':`<span class="psub"><b class="us">${p.wins}</b>–<b class="them">${p.losses}</b> · ${p.done?pct(p.rate):'–'}</span>`}</span>
+      <span class="pinfo"><span class="pnrow"><span class="pn" dir="auto">${esc(p.name)}</span>${ST(p.id)}</span>${p.none?'<span class="psub">ما لعب لسا</span>':`<span class="psub"><b class="us">${p.wins}</b>–<b class="them">${p.losses}</b> · ${p.done?pct(p.rate):'–'}</span>`}</span>
       ${p.none?'<span></span>':`<span class="ppts ${p.points>0?'pos':p.points<0?'neg':''}">${signed(p.points)}<small>نقطة</small></span>`}
       <i class="pbar"><i style="width:${p.done?Math.round(p.rate*100):0}%"></i></i></button>`;}).join('')
     :podium?'':'<div class="empty">ما في لاعبين بهالفترة. اكتبوا الأسامي ببداية اللعبة.</div>';
@@ -1460,7 +1476,7 @@ function renderPlayers(entries){
   const partners=Object.values(p.partners).filter(m=>m.done).sort((a,b)=>b.wins/b.done-a.wins/a.done||b.wins-a.wins);
   const best=partners[0];
   const hasPhoto=!!avImg(p.name);
-  $('pdetail').innerHTML=`<div class="phead withav"><span class="pwho">${avHTML(p.name,'lg')}<b>${esc(p.name)}</b></span><span>${p.done?pct(p.rate)+' فوز':p.none?'ما لعب لسا':'ما خلص ولا لعبة'}</span></div>
+  $('pdetail').innerHTML=`<div class="phead withav"><span class="pwho">${avHTML(p.name,'lg')}<b>${esc(p.name)}</b>${ST(p.id)}</span><span>${p.done?pct(p.rate)+' فوز':p.none?'ما لعب لسا':'ما خلص ولا لعبة'}</span></div>
     ${canEdit()?`<div class="avbtns"><button class="ghost" data-photo="${esc(p.name)}">📷 ${hasPhoto?'غيّر الصورة':'حط صورة'}</button>${hasPhoto?`<button class="ghost" data-unphoto="${esc(p.name)}">🗑 شيل الصورة</button>`:''}</div>
     ${renaming===p.id?renameEditor(p):`<button class="renbtn" data-ren="${esc(p.id)}">✏️ تعديل الاسم أو دمجو مع اسم تاني</button>`}`:''}
     <div class="wlbar" aria-hidden="true"><i class="w" style="flex:${p.wins||0}"></i><i class="l" style="flex:${p.losses||0}"></i>${p.done?'':'<i class="n" style="flex:1"></i>'}</div>
@@ -1650,9 +1666,10 @@ function renderStats(){
   // exporting and resetting all data is only for phones unlocked with the code (or when the app runs without the cloud)
   {const ok=canEdit();$('backupRow').hidden=!ok;if(!ok){$('importBox').hidden=true;importPending=null;}}
   try{fillKnownNames();}catch(e){}
-  const all=allGames().map(g=>({g,key:g.current?'cur:'+g.table:'g'+gid(g)}));
+  const all=(window.seasonFilter?window.seasonFilter(allGames()):allGames()).map(g=>({g,key:g.current?'cur:'+g.table:'g'+gid(g)}));
   renderDays(all);
   const entries=all.filter(x=>(statsClan==='all'||(x.g.clan||'general')===statsClan)&&(statsDay==='all'||(x.g.session?sessKey(x.g.session):'none')===statsDay));
+  window.LAST_ENTRIES=entries;
   $('tabTeams').setAttribute('aria-pressed',statsTab==='teams');$('tabPlayers').setAttribute('aria-pressed',statsTab==='players');
   $('teamStats').hidden=statsTab!=='teams';$('playerStats').hidden=statsTab!=='players';
   renderPlayers(entries);
@@ -2705,8 +2722,8 @@ window.logAction=(type,summary)=>{if(!NET.api)return;const a=NET.api,now=Date.no
 
 // ---------- logs (only with the code) ----------
 let VIS=[],ACT=[],unsubs=[],logsOn=false;
-const ACT_ICON={cancel:'❌',delete_game:'🗑',reset:'↺',session_start:'🌙',session_end:'🏁',new_game:'🃏',test_game:'🧪',rename:'✏️',photo:'📷',import:'📥',sess_merge:'🔗',sess_unmerge:'↩️'};
-const ACT_TXT={cancel:'ألغى لعبة',delete_game:'حذف لعبة',reset:'صفّر الإحصائيات',session_start:'بلّش سهرة',session_end:'خلّص السهرة',new_game:'بلّش لعبة',test_game:'بلّش لعبة تجربة',rename:'غيّر اسم',photo:'غيّر صورة',import:'رجّع نسخة',sess_merge:'دمج سهرتين',sess_unmerge:'فكّ دمج سهرة'};
+const ACT_ICON={cancel:'❌',delete_game:'🗑',reset:'↺',session_start:'🌙',session_end:'🏁',new_game:'🃏',test_game:'🧪',rename:'✏️',photo:'📷',import:'📥',sess_merge:'🔗',sess_unmerge:'↩️',crown:'👑',uncrown:'↩️'};
+const ACT_TXT={cancel:'ألغى لعبة',delete_game:'حذف لعبة',reset:'صفّر الإحصائيات',session_start:'بلّش سهرة',session_end:'خلّص السهرة',new_game:'بلّش لعبة',test_game:'بلّش لعبة تجربة',rename:'غيّر اسم',photo:'غيّر صورة',import:'رجّع نسخة',sess_merge:'دمج سهرتين',sess_unmerge:'فكّ دمج سهرة',crown:'توّج بطل',uncrown:'ألغى تتويج'};
 function logsSync(){
   const want=!!(NET.api&&NET.unlocked);
   if(want===logsOn)return;logsOn=want;
@@ -2724,7 +2741,7 @@ const dayRange=k=>{const [y,m,d]=k.split('-').map(Number);return [new Date(y,m-1
 const dayLabel=k=>{if(k===today())return 'اليوم';if(k===yday())return 'مبارح';const [y,m,d]=k.split('-').map(Number);let w='';
   try{w=new Intl.DateTimeFormat('ar',{weekday:'long'}).format(new Date(y,m-1,d));}catch(e){}return (w?w+' ':'')+d+'/'+m;};
 const hhmm=t=>{try{return new Intl.DateTimeFormat('ar-u-nu-latn',{hour:'numeric',minute:'2-digit'}).format(new Date(t));}catch(e){return new Date(t).toLocaleTimeString();}};
-const IMP=['cancel','delete_game','reset','rename','photo','test_game','import','sess_merge','sess_unmerge'];   // what you usually want to check
+const IMP=['cancel','delete_game','reset','rename','photo','test_game','import','sess_merge','sess_unmerge','crown','uncrown'];   // what you usually want to check
 const LV={day:today(),kind:'act',filter:'imp'};
 let dayActs=null,dayUnsub=null,dayKey=null;
 function dayStop(){if(dayUnsub){try{dayUnsub();}catch(e){}}dayUnsub=null;dayKey=null;dayActs=null;}
@@ -2977,6 +2994,7 @@ const ic={
   rank:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>',
   teams:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c2.8.3 5 2.6 5 5.8"/></svg>',
   play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C9 6 4 8.5 4 13a4.5 4.5 0 0 0 7 3.7c-.2 2-1 3.6-2.5 5.3h7c-1.5-1.7-2.3-3.3-2.5-5.3A4.5 4.5 0 0 0 20 13c0-4.5-5-7-8-11z"/></svg>',
+  champs:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.2l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.5l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>',
   draw:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="7" width="12" height="12" rx="2.5"/><path d="M9 7l2.2-3.6a2 2 0 0 1 2.7-.7l6.3 3.7a2 2 0 0 1 .7 2.7L17 15"/><circle cx="7" cy="11" r="1" fill="currentColor"/><circle cx="11" cy="15" r="1" fill="currentColor"/></svg>',
   more:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'};
 const nav=document.createElement('nav');nav.className='botnav';nav.setAttribute('aria-label','القائمة');
@@ -2985,6 +3003,7 @@ nav.innerHTML=`<div class="in">
   <button data-nav="teams">${ic.teams}<span>الفرق</span></button>
   <button data-nav="play" class="play"><i>${ic.play}</i><span>اللعبة</span></button>
   <button data-nav="draw">${ic.draw}<span>القرعة</span></button>
+  <button data-nav="champs">${ic.champs}<span>الأبطال</span></button>
   <button data-nav="more">${ic.more}<span>الإعدادات</span></button></div>`;
 document.body.appendChild(nav);document.body.classList.add('hasnav');
 const top0=()=>window.scrollTo({top:0});
@@ -2995,10 +3014,11 @@ nav.addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(!b)re
   else if(k==='teams')goStats('teams');
   else if(k==='play'){view='game';render();top0();}
   else if(k==='draw'){if(view!=='game'){view='game';render();top0();}openDraw();}
+  else if(k==='champs'){view='champs';render();top0();}
   else if(k==='more'){view='settings';render();top0();}
   navSync();});
 function navSync(){const cur=(()=>{try{if(!drawSheet.hidden)return 'draw';}catch(e){}
-    return view==='stats'?(statsTab==='players'?'rank':'teams'):(view==='settings'||view==='log')?'more':'play';})();
+    return view==='stats'?(statsTab==='players'?'rank':'teams'):view==='champs'?'champs':(view==='settings'||view==='log')?'more':'play';})();
   nav.querySelectorAll('[data-nav]').forEach(b=>b.setAttribute('aria-current',b.dataset.nav===cur?'true':'false'));
   const h=document.querySelector('#stats .setup-head h2');if(h)h.textContent=statsTab==='players'?'الترتيب':'الفرق';}
 const _rN=render;render=function(){_rN.apply(this,arguments);try{navSync();}catch(e){}};
@@ -3008,6 +3028,337 @@ $('tabTeams').onclick=function(){_ts.apply(this,arguments);navSync();};$('tabPla
 navSync();
 }
 
+}
+</script>
+<style>
+/* ===== seasons, champions & stars ===== */
+:root{--star-sh:#ffc93c;--star-sh-emb:#d40000;--star-an:#ff1a1a;--star-an-emb:#ffff00}
+/* champion star: one SVG symbol (#cstar) = star + the winged sun of the Syriac-Aramean flag; colours per clan */
+.st{font-style:normal;font-weight:900;line-height:1;display:inline-flex;align-items:center;gap:2px;vertical-align:middle}
+.st .sti{width:19px;height:19px;flex:0 0 auto;display:block;overflow:visible;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.55))}
+.st.stg{--cs-fill:var(--star-sh);--cs-emb:var(--star-sh-emb);--cs-line:rgba(40,20,0,.55)}
+.st.stb{--cs-fill:var(--star-an);--cs-emb:var(--star-an-emb);--cs-line:rgba(255,244,214,.95)}
+.stars{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;font-size:.82rem;direction:ltr;white-space:nowrap}
+.stars .st b{font-size:.85em;margin-inline-start:1px;color:var(--fg);text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.stars{flex-wrap:wrap;justify-content:center;row-gap:2px}
+.pod .stars .sti{width:30px;height:30px}
+.pod.p1 .stars .sti{width:40px;height:40px;--cs-det:1}
+.pwho .stars .sti{width:26px;height:26px}
+.pnrow{display:flex;align-items:center;gap:6px;min-width:0}
+.pod .stars{margin-top:-1px}
+.pwho .stars{font-size:1rem}
+.seasons{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.seasons[hidden]{display:none}
+.seasons button{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--felt-2);border-radius:999px;padding:7px 13px;font-weight:800;color:var(--muted);white-space:nowrap;font-size:.9rem}
+.seasons button[aria-pressed="true"]{border-color:var(--gold);color:var(--fg);background:color-mix(in srgb,var(--gold) 16%,var(--felt-2))}
+.seasons button small{font-weight:700;opacity:.8}
+.champban{display:flex;align-items:center;gap:12px;border:1.5px solid var(--gold);border-radius:18px;padding:12px 14px;background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 22%,var(--felt-2)),var(--felt-2))}
+.champban[hidden],.crownbox[hidden],.shotrow[hidden]{display:none}
+.champban .cb{display:flex;flex-direction:column;min-width:0;gap:2px}
+.champban .cb b{font-size:1.1rem;font-weight:900}
+.champban .cb small{color:var(--muted);font-weight:700}
+.champban .cup{font-size:1.9rem;line-height:1}
+.crownbox{display:flex;flex-direction:column;gap:10px;border:1.5px dashed color-mix(in srgb,var(--gold) 60%,transparent);border-radius:18px;padding:12px;background:color-mix(in srgb,var(--felt-2) 85%,transparent)}
+.crownbox .cbtns{display:flex;gap:8px;flex-wrap:wrap}
+.crownbox button{border-radius:12px;padding:10px 14px;font-weight:900;border:1.5px solid var(--gold);background:transparent;color:var(--gold)}
+.crownbox button.go{background:var(--gold);color:var(--gold-ink)}
+.crownbox button.no{border-color:var(--line);color:var(--muted)}
+.crownbox .ctext{font-weight:800;line-height:1.5}
+.crownbox .ctext b{color:var(--gold)}
+.crownbox .cpick{display:flex;flex-direction:column;gap:6px}
+.crownbox .cpick button{display:flex;align-items:center;gap:10px;justify-content:flex-start;color:var(--fg);border-color:var(--line);text-align:start}
+.crownbox .cpick button[aria-pressed="true"]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 16%,transparent)}
+.crownbox .cpick small{margin-inline-start:auto;color:var(--muted);font-weight:700}
+.crownbox .cwarn{font-size:.85rem;color:var(--muted);font-weight:700}
+.shotrow{display:flex;justify-content:flex-end}
+.shotbtn{font-weight:900}
+.starkey{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 18px;font-weight:800;color:var(--fg);align-self:center;background:color-mix(in srgb,var(--felt-2) 85%,transparent);border:1px solid var(--line);border-radius:999px;padding:6px 16px}
+.nostar{background:color-mix(in srgb,var(--felt-2) 85%,transparent);border:1px solid var(--line);border-radius:14px;padding:8px 12px;color:var(--muted)!important}
+.starkey .st .sti{width:28px;height:28px}
+.champlist{display:flex;flex-direction:column;gap:8px}
+.crow{display:grid;grid-template-columns:30px auto minmax(0,1fr) auto;align-items:center;gap:10px;border:1.5px solid var(--line);background:var(--felt-2);border-radius:16px;padding:10px 12px}
+.crow.top{border-color:var(--gold);background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 14%,var(--felt-2)),var(--felt-2))}
+.crow.zero{opacity:.55}
+.crow .rk{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--card);color:var(--muted);font-weight:800;font-size:.85rem}
+.crow .cn{display:flex;flex-direction:column;min-width:0}
+.crow .cn b{font-weight:900;font-size:1.05rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crow .cn small{color:var(--muted);font-weight:700;font-size:.8rem}
+.crow .big{display:flex;gap:10px;direction:ltr}
+.crow .big .st{display:inline-flex;align-items:center;gap:3px}
+.crow .big .st .sti{width:40px;height:40px;--cs-det:1}
+.scard .sm .st .sti{width:24px;height:24px}
+.crownbox .st .sti,#crownBox .st .sti{width:40px;height:40px;--cs-det:1;vertical-align:middle}
+.crow .big .st b{font-size:1.05rem;color:var(--fg)}
+.crow .big .st.off{opacity:.18}
+.seasonlog{display:flex;flex-direction:column;gap:8px}
+.scard{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;border:1.5px solid var(--line);background:var(--felt-2);border-radius:16px;padding:10px 12px;text-align:start;color:var(--fg);width:100%}
+.scard .sm{display:flex;flex-direction:column;min-width:0;gap:1px}
+.scard .sm b{font-weight:900}
+.scard .sm small{color:var(--muted);font-weight:700;font-size:.8rem}
+.scard .sp{font-weight:900;direction:ltr;text-align:end}
+.scard .sp small{display:block;color:var(--muted);font-weight:700;font-size:.75rem}
+.scard .ctag{display:inline-block;border-radius:999px;padding:1px 8px;font-size:.75rem;font-weight:900;margin-inline-start:6px;vertical-align:1px}
+.scard .ctag.stg{background:color-mix(in srgb,var(--star-sh) 22%,transparent);color:var(--star-sh)}
+.scard .ctag.stb{background:color-mix(in srgb,var(--star-an) 22%,transparent);color:var(--star-an)}
+.undo-crown{justify-self:start;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:10px;padding:6px 10px;font-weight:800;font-size:.8rem}
+.shotsheet img{width:100%;border-radius:14px;border:1px solid var(--line);display:block}
+.shotsheet .shotimg{max-height:58vh;overflow:auto;border-radius:14px}
+@media (prefers-reduced-motion:no-preference){.champban.fresh{animation:crownIn .7s cubic-bezier(.2,1.4,.4,1)}}
+@keyframes crownIn{0%{transform:scale(.9);opacity:0}100%{transform:none;opacity:1}}
+</style>
+<script>
+{
+// ===================== seasons (مواسم), champions (أبطال) & stars =====================
+// A season of a clan runs from the previous crowning of that clan until the next one.
+// Crowning stores seasons/{clan_end} (only with the code); old games are never deleted.
+// A game belongs to a season by the moment it ended (a running game always belongs to the current season).
+let SEASONS=[];
+const SEASON_LOCAL='baloot-ar-seasons';
+const useLocal=()=>!NET.api;   // without the cloud the crowning stays on this phone
+const lsG=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}};
+const lsS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+function seasonsAll(){return (useLocal()?lsG(SEASON_LOCAL,[]):SEASONS).filter(s=>s&&CLANS[s.clan]&&s.end&&s.champion&&s.champion.name).slice().sort((a,b)=>a.end-b.end);}
+function clanSeasons(c){return seasonsAll().filter(s=>s.clan===c);}
+function curStart(c){let t=0;seasonsAll().forEach(s=>{if(s.clan===c&&s.end>t)t=s.end;});return t;}
+function seasonNo(s){return clanSeasons(s.clan).findIndex(x=>x.id===s.id)+1;}
+const clanKey=c=>c==='anshakhde'?'an':'sh';const SCLS={sh:'stg',an:'stb'};
+// when a game counts: when it ended (running games: now)
+function gt(g){if(g.current)return Infinity;if(g.end)return g.end;const r=g.rounds||[];const last=r.length?r[r.length-1].t:0;return last||g.start||0;}
+let statsSeason='cur';   // 'cur' | 'all' | a season id
+function seasonById(id){return seasonsAll().find(s=>s.id===id)||null;}
+window.seasonFilter=function(games){
+  if(!seasonsAll().length||statsSeason==='all')return games;
+  const s=statsSeason==='cur'?null:seasonById(statsSeason);
+  if(statsSeason!=='cur'&&!s){statsSeason='cur';}
+  if(s)return games.filter(g=>g.clan===s.clan&&gt(g)>=(s.start||0)&&gt(g)<s.end);
+  const cs={sharika:curStart('sharika'),anshakhde:curStart('anshakhde')},oldest=Math.min(cs.sharika,cs.anshakhde);
+  return games.filter(g=>CLANS[g.clan]?gt(g)>=cs[g.clan]:gt(g)>=oldest);
+};
+// champion star sprite (also drawn on canvas with the same path data)
+const CSTAR={"star": "M50,7 L64.1,35.6 L95.7,40.2 L72.8,62.4 L78.2,93.8 L50,79 L21.8,93.8 L27.2,62.4 L4.3,40.2 L35.9,35.6 Z", "flame": "M50,19.5 C52.8,25 56.4,27.6 55.6,33.2 C57.6,30.4 58.8,28.8 58.6,25.6 C61.8,30 62.4,35.4 58.2,38.5 A8.2,8.2 0 0 1 41.8,38.5 C37.6,35.4 38.2,30 41.4,25.6 C41.2,28.8 42.4,30.4 44.4,33.2 C43.6,27.6 47.2,25 50,19.5 Z", "bowl": "M37.5,48.5 L62.5,48.5 C62.5,55.5 57,59.5 50,59.5 C43,59.5 37.5,55.5 37.5,48.5 Z", "wings": "M38.9,48 L8,39.5 L7,43.7 L38.3,50.4 Z M61.7,50.4 L93,43.7 L92,39.5 L61.1,48 Z M39.1,50.9 L12.8,45.8 L12.2,50.2 L38.7,53.3 Z M61.3,53.3 L87.8,50.2 L87.2,45.8 L60.9,50.9 Z M39.9,53.7 L18.6,51.8 L18.4,56.2 L39.7,56.1 Z M60.3,56.1 L81.6,56.2 L81.4,51.8 L60.1,53.7 Z M41.3,56.3 L24.8,57 L25.2,61.4 L41.5,58.7 Z M58.5,58.7 L74.8,61.4 L75.2,57 L58.7,56.3 Z", "pillar": "M46,61 L48.6,61 L48.6,70 L46,70 Z M51.4,61 L54,61 L54,70 L51.4,70 Z", "box": "M41,71.5 L59,71.5 L59,77.5 L41,77.5 Z M42.4,72.9 L42.4,76.1 L57.6,76.1 L57.6,72.9 Z", "dots": "M44.1,74.5 a1.1,1.1 0 1,0 2.2,0 a1.1,1.1 0 1,0 -2.2,0 Z M47.3,74.5 a1.1,1.1 0 1,0 2.2,0 a1.1,1.1 0 1,0 -2.2,0 Z M50.5,74.5 a1.1,1.1 0 1,0 2.2,0 a1.1,1.1 0 1,0 -2.2,0 Z M53.699999999999996,74.5 a1.1,1.1 0 1,0 2.2,0 a1.1,1.1 0 1,0 -2.2,0 Z"};
+(function(){const d=document.createElement('div');d.setAttribute('aria-hidden','true');d.style.cssText='position:absolute;width:0;height:0;overflow:hidden';
+  d.innerHTML=`<svg width="0" height="0"><defs><symbol id="cstar" viewBox="0 0 100 100"><path d="${CSTAR.star}" style="fill:var(--cs-fill,#ffc93c);stroke:var(--cs-line,rgba(0,0,0,.5));stroke-width:5;stroke-linejoin:round;paint-order:stroke"/><g style="fill:var(--cs-emb,#d40000)"><path d="${CSTAR.flame}"/><path d="${CSTAR.bowl}"/><path d="${CSTAR.wings}"/><path d="${CSTAR.pillar}"/><path d="${CSTAR.box} ${CSTAR.dots}" fill-rule="evenodd" style="opacity:var(--cs-det,0)"/></g></symbol></defs></svg>`;
+  document.body.prepend(d);})();
+const STAR_COL={sh:['#ffc93c','#d40000','rgba(40,20,0,.6)'],an:['#ff1a1a','#ffff00','rgba(255,244,214,.95)']};
+function drawCStar(c,x,y,size,k){const col=STAR_COL[k];c.save();c.translate(x-size/2,y-size/2);c.scale(size/100,size/100);
+  const st=new Path2D(CSTAR.star);c.lineJoin='round';c.lineWidth=6;c.strokeStyle=col[2];c.stroke(st);c.fillStyle=col[0];c.fill(st);
+  c.fillStyle=col[1];['flame','bowl','wings','pillar'].forEach(n=>c.fill(new Path2D(CSTAR[n])));
+  if(size>=48)c.fill(new Path2D(CSTAR.box+' '+CSTAR.dots),'evenodd');c.restore();}
+// ---- stars ----
+function starMap(){const m={};seasonsAll().forEach(s=>{const id=pid(s.champion.name);if(!id)return;
+  const o=m[id]||(m[id]={sh:0,an:0,name:pname(s.champion.name)});o[clanKey(s.clan)]++;});return m;}
+let SM=null;   // cached per render
+const SVGST='<svg class="sti" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><use href="#cstar"/></svg>';
+const one=(k,n)=>n?`<i class="st ${SCLS[k]}" title="${k==='sh'?'بطل شركة':'بطل انشخدة'}">${SVGST}${n>1?`<b>×${n}</b>`:''}</i>`:'';
+window.starHTML=function(id){const o=(SM||starMap())[id];if(!o||!(o.sh+o.an))return '';
+  return `<span class="stars" aria-label="${o.sh?'بطل شركة '+o.sh+' مرّات':''}${o.sh&&o.an?'، ':''}${o.an?'بطل انشخدة '+o.an+' مرّات':''}">${one('sh',o.sh)}${one('an',o.an)}</span>`;};
+const fmtD=t=>{try{return new Intl.DateTimeFormat('ar-u-nu-latn',{day:'numeric',month:'long',year:'numeric'}).format(new Date(t));}catch(e){return new Date(t).toLocaleDateString();}};
+const fmtDS=t=>{try{return new Intl.DateTimeFormat('ar-u-nu-latn',{day:'numeric',month:'long'}).format(new Date(t));}catch(e){return new Date(t).toLocaleDateString();}};
+function seasonRange(s){const first=(s.start||0)>0?fmtDS(s.start):'البداية';return `${first} – ${fmtDS(s.end)}`;}
+// ---- the season chips under the clan chips ----
+function drawSeasonBar(){const bar=$('seasonBar');const all=seasonsAll();
+  if(!all.length){bar.hidden=true;bar.innerHTML='';return;}
+  const b=(k,label,sub)=>`<button data-season="${esc(k)}" aria-pressed="${statsSeason===k}">${label}${sub?` <small>${esc(sub)}</small>`:''}</button>`;
+  let curSub='';if(statsClan in CLANS){const c=curStart(statsClan);curSub=c?'من '+fmtDS(c):'';}
+  let h=b('cur','الموسم الحالي',curSub);
+  const past=(statsClan in CLANS?clanSeasons(statsClan):all).slice().reverse();
+  h+=past.map(s=>b(s.id,`👑 ${esc(pname(s.champion.name))}`,(statsClan in CLANS?'':clanName(s.clan)+' · ')+'الموسم '+seasonNo(s))).join('');
+  h+=b('all','كل الأوقات');
+  bar.innerHTML=h;bar.hidden=false;}
+$('seasonBar').addEventListener('click',e=>{const k=e.target.closest('[data-season]');if(!k)return;const id=k.dataset.season;
+  statsSeason=id;const s=seasonById(id);if(s)statsClan=s.clan;statsDay='all';statsPlayer=null;statsPair=null;crownAsk=null;renderStats();});
+// a different clan keeps 'current' / 'all time', a past season of another clan goes back to 'current'
+$('clanFilter').addEventListener('click',e=>{const b=e.target.closest('[data-clan]');if(!b)return;const s=seasonById(statsSeason);
+  if(s&&s.clan!==b.dataset.clan)statsSeason='cur';crownAsk=null;},true);
+// ---- banner when looking at a finished season ----
+function drawBanner(){const el=$('champBan'),s=statsSeason==='cur'||statsSeason==='all'?null:seasonById(statsSeason);
+  if(!s){el.hidden=true;el.innerHTML='';el.dataset.k='';return;}
+  const n=pname(s.champion.name);
+  el.innerHTML=`<span class="cup" aria-hidden="true">👑</span>${avHTML(n,'md')}<span class="cb"><b>${esc(n)} ${window.starHTML(pid(n))}</b><small>بطل ${esc(clanName(s.clan))} · الموسم ${seasonNo(s)} · ${esc(seasonRange(s))}</small><small>${champLine(s)}</small></span>`;
+  el.hidden=false;}
+function champLine(s){const r=(s.standings||[]).find(x=>pid(x.name)===pid(s.champion.name))||(s.standings||[])[0];
+  return r?`${r.pts>0?'+':''}${r.pts} نقطة · ${r.w}–${r.l} · ${r.pct}%`:'';}
+// ---- crowning (only with the code, only in the current season) ----
+let crownAsk=null;   // {clan, pick}
+let crowning=false;
+function clanRanking(c){const from=curStart(c);
+  const games=allGames().filter(g=>g.clan===c&&gt(g)>=from);
+  return {list:playerTable(games.map(g=>({g}))).filter(p=>p.done>0),games,running:games.filter(g=>g.current&&!totals(g.rounds).done).length,done:games.filter(g=>g.rounds&&totals(g.rounds).done).length};}
+function drawCrown(){const box=$('crownBox');
+  const show=canEdit()&&statsSeason==='cur'&&statsTab==='players';
+  if(!show){box.hidden=true;box.innerHTML='';crownAsk=null;return;}
+  const clans=statsClan in CLANS?[statsClan]:Object.keys(CLANS);
+  if(!crownAsk){box.innerHTML=`<div class="cbtns">${clans.map(c=>`<button data-crown="${c}">👑 تتويج بطل ${esc(clanName(c))}</button>`).join('')}</div>`;box.hidden=false;return;}
+  const c=crownAsk.clan,R=clanRanking(c),L=R.list;
+  if(!L.length){box.innerHTML=`<span class="ctext">ما في ألعاب خالصة بـ${esc(clanName(c))} بهالموسم، فما في بطل لسا.</span><div class="cbtns"><button class="no" data-crown-no>سكّر</button></div>`;box.hidden=false;return;}
+  const top=L[0].points,tied=L.filter(p=>p.points===top);
+  if(!crownAsk.pick)crownAsk.pick=L[0].id;
+  const pick=L.find(p=>p.id===crownAsk.pick)||L[0];
+  const pct=p=>Math.round(p.rate*100)+'%';
+  let h='';
+  if(tied.length>1){
+    h+=`<span class="ctext">${tied.length===2?'اتنين':tied.length+' لاعبين'} متعادلين بالنقاط (${signed(top)}). حسب النسبة الأول هو <b>${esc(L[0].name)}</b>. اختار البطل:</span>
+      <div class="cpick">${tied.map(p=>`<button data-crown-pick="${esc(p.id)}" aria-pressed="${p.id===pick.id}">${avHTML(p.name,'md')}<b>${esc(p.name)}</b><small>${p.wins}–${p.losses} · ${pct(p)}</small></button>`).join('')}</div>`;}
+  h+=`<span class="ctext">👑 تتوّج <b>${esc(pick.name)}</b> بطل ${esc(clanName(c))}؟ (${signed(pick.points)} نقطة · ${pick.wins}–${pick.losses} · ${pct(pick)} · ${R.done} ${R.done===1?'لعبة':'ألعاب'})<br>بياخد نجمة <i class="st ${SCLS[clanKey(c)]}">${SVGST}</i>، وترتيب ${esc(clanName(c))} بيبلّش من الصفر. الألعاب القديمة بتضل تحت «المواسم السابقة».</span>`;
+  if(R.running)h+=`<span class="cwarn">⚠️ في لعبة ${esc(clanName(c))} لسا عم تنلعب: لما تخلص بتنحسب للموسم الجديد.</span>`;
+  h+=`<div class="cbtns"><button class="go" data-crown-yes ${crowning?'disabled':''}>${crowning?'عم يحفظ…':'إي، توّجو'}</button><button class="no" data-crown-no>لا</button></div>`;
+  box.innerHTML=h;box.hidden=false;}
+$('crownBox').addEventListener('click',async e=>{
+  const c=e.target.closest('[data-crown]');if(c){crownAsk={clan:c.dataset.crown,pick:null};drawCrown();return;}
+  const p=e.target.closest('[data-crown-pick]');if(p){crownAsk.pick=p.dataset.crownPick;drawCrown();return;}
+  if(e.target.closest('[data-crown-no]')){crownAsk=null;drawCrown();return;}
+  if(e.target.closest('[data-crown-yes]')&&crownAsk&&!crowning){
+    const clan=crownAsk.clan,R=clanRanking(clan),L=R.list;const champ=L.find(x=>x.id===crownAsk.pick)||L[0];if(!champ)return;
+    crowning=true;drawCrown();const ok=await crownSave(clan,champ,L,R.done);crowning=false;
+    if(ok){crownAsk=null;statsClan=clan;statsSeason='cur';statsDay='all';renderStats();}else drawCrown();}});
+async function crownSave(clan,champ,L,nGames){
+  const end=Date.now(),start=curStart(clan),id=clan+'_'+end;
+  const row=p=>({id:p.id,name:p.name,w:p.wins,l:p.losses,pts:p.points,pct:Math.round(p.rate*100)});
+  const rec={clan,start,end,at:end,games:nGames,champion:{id:champ.id,name:champ.name},
+    top:L.slice(0,3).map(row),standings:L.slice(0,40).map(row),by:(ME()||'').slice(0,30),dev:String(MEID()||'').slice(0,40)};
+  if(useLocal()){const A=lsG(SEASON_LOCAL,[]);A.push(Object.assign({id},rec));lsS(SEASON_LOCAL,A);}
+  else{
+    if(!NET.unlocked){toast('🔒 التتويج بس مع الكود');return false;}
+    try{await NET.api.setDoc(NET.api.doc(NET.db,'seasons',id),rec);}
+    catch(err){console.warn('crown',err);const pd=err&&/permission/.test(err.code||'');
+      toast(pd?'ما انحفظ التتويج: لازم تتحدّث قواعد Firebase أول':'ما انحفظ التتويج، جرّب كمان مرة');return false;}
+  }
+  LOG('crown','👑 '+champ.name+' بطل '+clanName(clan));
+  toast('👑 '+champ.name+' صار بطل '+clanName(clan)+'!');return true;}
+// undo the latest crowning of a clan (code only)
+let uncrownAsk=null;
+async function uncrown(id){const s=seasonById(id);if(!s)return;
+  if(useLocal()){lsS(SEASON_LOCAL,lsG(SEASON_LOCAL,[]).filter(x=>x.id!==id));}
+  else{if(!NET.unlocked){toast('🔒 بس مع الكود');return;}
+    try{await NET.api.deleteDoc(NET.api.doc(NET.db,'seasons',id));}catch(err){toast('ما انحذف، جرّب كمان مرة');return;}}
+  LOG('uncrown','↩️ '+pname(s.champion.name)+' · '+clanName(s.clan));uncrownAsk=null;if(statsSeason===id)statsSeason='cur';toast('↩️ انلغى التتويج');render();}
+// ---- 📸 ranking picture ----
+function shotTitle(){const cl=statsClan in CLANS?clanName(statsClan):'الكل';
+  const s=seasonById(statsSeason);
+  let per='';
+  if(s)per='الموسم '+seasonNo(s)+' · '+seasonRange(s);
+  else if(statsSeason==='all')per='كل الأوقات';
+  else if(seasonsAll().length&&statsClan in CLANS){const c=curStart(statsClan);per=c?'الموسم الحالي · من '+fmtDS(c):'الموسم الحالي';}
+  else{try{per=new Intl.DateTimeFormat('ar-u-nu-latn',{month:'long',year:'numeric'}).format(new Date());}catch(e){}}
+  if(statsDay!=='all'&&statsDay!=='none'){try{const SG=sessGroups(),x=SG[statsDay];if(x)per='سهرة '+fmtDS(x.start);}catch(e){}}
+  return {cl,per};}
+function cssv(n,d){const v=getComputedStyle(document.documentElement).getPropertyValue(n).trim();return v||d;}
+function loadImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src;});}
+function starPath(c,x,y,R){const r=R*.45;c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r:R;c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}c.closePath();}
+async function rankPicture(){
+  const L=playerTable(window.LAST_ENTRIES||[]).filter(p=>p.games>0);
+  if(!L.length){toast('ما في ترتيب لهالفترة');return null;}
+  try{await document.fonts.ready;}catch(e){}
+  const F=getComputedStyle(document.body).fontFamily||'Cairo,sans-serif';
+  const col={bg:cssv('--felt','#1a100a'),bg2:cssv('--felt-2','#22160e'),card:cssv('--card','#2d1f14'),fg:cssv('--fg','#f7efe2'),mu:cssv('--muted','#c2ad8f'),gold:cssv('--gold','#e3b45a'),ink:cssv('--gold-ink','#2a1a05'),us:cssv('--us','#7fd6b0'),th:cssv('--them','#f09a7f'),line:'rgba(255,255,255,.10)',sh:cssv('--star-sh','#ffc93c'),an:cssv('--star-an','#38c6ff')};
+  const W=1080,PAD=56,HEAD=250,ROW=104,FOOT=130,H=HEAD+L.length*ROW+FOOT;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  // background
+  let g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,col.bg2);g.addColorStop(1,col.bg);c.fillStyle=g;c.fillRect(0,0,W,H);
+  g=c.createRadialGradient(W/2,0,0,W/2,0,W*.8);g.addColorStop(0,'rgba(255,200,120,.16)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,W,HEAD+200);
+  c.direction='rtl';c.textBaseline='middle';
+  // header
+  c.textAlign='center';c.fillStyle=col.gold;c.font=`900 66px ${F}`;c.fillText('بلوط حي السريان',W/2,92);
+  const T=shotTitle();
+  c.fillStyle=col.fg;c.font=`800 38px ${F}`;c.fillText(T.cl+(T.per?' · '+T.per:''),W/2,160);
+  c.fillStyle=col.mu;c.font=`700 24px ${F}`;c.fillText('الترتيب بالنقاط: ربح = \u2066+2\u2069 · خسارة = \u2066−1\u2069',W/2,206);
+  c.strokeStyle=col.gold;c.globalAlpha=.5;c.lineWidth=2;c.beginPath();c.moveTo(PAD,HEAD-12);c.lineTo(W-PAD,HEAD-12);c.stroke();c.globalAlpha=1;
+  const SMm=starMap();
+  for(let i=0;i<L.length;i++){const p=L[i],y=HEAD+i*ROW,cy=y+ROW/2;
+    if(i%2===0){c.fillStyle='rgba(255,255,255,.045)';rrect(c,PAD-16,y+6,W-2*PAD+32,ROW-12,18);c.fill();}
+    if(i<3){c.strokeStyle=[col.gold,'#cfd6dc','#d39a62'][i];c.lineWidth=2.5;rrect(c,PAD-16,y+6,W-2*PAD+32,ROW-12,18);c.stroke();}
+    // rank (right edge)
+    let x=W-PAD;
+    c.textAlign='center';c.fillStyle=i<3?[col.gold,'#cfd6dc','#d39a62'][i]:col.mu;c.font=`900 ${i<3?40:34}px ${F}`;c.fillText(String(i+1),x-22,cy+2);
+    x-=62;
+    // avatar
+    const R=34,ax=x-R;const img=avImg(p.name);let drawn=false;
+    if(img&&/^data:image\//.test(img)){const im=await loadImg(img);if(im){c.save();c.beginPath();c.arc(ax,cy,R,0,Math.PI*2);c.clip();const s=Math.max(2*R/im.width,2*R/im.height);c.drawImage(im,ax-im.width*s/2,cy-im.height*s/2,im.width*s,im.height*s);c.restore();drawn=true;}}
+    if(!drawn){c.fillStyle=`hsl(${avHue(norm(p.name))} 45% 42%)`;c.beginPath();c.arc(ax,cy,R,0,Math.PI*2);c.fill();c.fillStyle='#fff';c.textAlign='center';c.font=`900 32px ${F}`;c.fillText([...p.name][0]||'?',ax,cy+2);}
+    c.strokeStyle=col.line;c.lineWidth=2;c.beginPath();c.arc(ax,cy,R,0,Math.PI*2);c.stroke();
+    x=ax-R-18;
+    // name + stars
+    c.textAlign='right';c.fillStyle=col.fg;c.font=`900 38px ${F}`;
+    let name=p.name;while(c.measureText(name).width>380&&name.length>2)name=name.slice(0,-1);if(name!==p.name)name+='…';
+    c.fillText(name,x,cy-14);
+    const nw=c.measureText(name).width;let sx=x-nw-16;
+    const o=SMm[p.id];
+    if(o){[['sh',o.sh],['an',o.an]].forEach(([k,n])=>{if(!n)return;
+      drawCStar(c,sx-32,cy-12,64,k);sx-=70;
+      if(n>1){c.fillStyle=col.fg;c.font=`900 26px ${F}`;c.textAlign='right';c.fillText('×'+n,sx+2,cy-14);sx-=c.measureText('×'+n).width+12;}});}
+    // W–L · %
+    c.textAlign='right';c.font=`700 26px ${F}`;c.fillStyle=col.mu;
+    const pc=p.done?'\u2066'+Math.round(p.rate*100)+'%\u2069':'–';
+    c.fillText(`${p.wins} ربح · ${p.losses} خسارة · ${pc}`,x,cy+26);
+    // points (left edge)
+    c.textAlign='left';c.direction='ltr';c.font=`900 46px ${F}`;c.fillStyle=p.points>0?col.us:p.points<0?col.th:col.fg;
+    c.fillText(p.points>0?'+'+p.points:p.points<0?'−'+Math.abs(p.points):'0',PAD,cy-4);
+    c.font=`700 22px ${F}`;c.fillStyle=col.mu;c.direction='rtl';c.textAlign='left';c.fillText('نقطة',PAD,cy+32);c.direction='rtl';
+  }
+  // footer
+  c.textAlign='center';c.direction='rtl';c.fillStyle=col.mu;c.font=`700 24px ${F}`;
+  const sk=starMap();const any=Object.keys(sk).length;
+  c.fillText(fmtD(Date.now()),W/2,any?H-FOOT+34:H-FOOT/2);
+  if(any){c.font=`800 26px ${F}`;c.fillStyle=col.fg;const t1='بطل شركة',t2='بطل انشخدة',w1=c.measureText(t1).width,w2=c.measureText(t2).width,I=52,G=10,S=46;
+    let x=W/2+(I+G+w1+S+I+G+w2)/2;const yy=H-FOOT+86;c.textAlign='right';
+    drawCStar(c,x-I/2,yy,I,'sh');x-=I+G;c.fillText(t1,x,yy+2);x-=w1+S;drawCStar(c,x-I/2,yy,I,'an');x-=I+G;c.fillText(t2,x,yy+2);}
+  return cv;}
+const shotSheet=document.createElement('div');shotSheet.className='sheet shotsheet';shotSheet.id='shotSheet';shotSheet.hidden=true;
+shotSheet.innerHTML=`<div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="shotTitle"><h3 id="shotTitle">📸 صورة الترتيب</h3><div class="shotimg"><img id="shotImg" alt="صورة الترتيب"></div><p class="snote">إذا ما زبطت المشاركة، اضغط مطوّل عالصورة واحفظها.</p><div class="sheetbtns"><button class="go" id="shotShare">📤 شارك</button><button id="shotClose">سكّر</button></div></div>`;
+document.body.appendChild(shotSheet);
+let shotBlob=null;
+$('rankShot').onclick=async()=>{const b=$('rankShot');b.disabled=true;b.textContent='⏳ عم تتحضّر…';
+  try{const cv=await rankPicture();if(cv){shotBlob=await new Promise(r=>cv.toBlob(r,'image/png'));$('shotImg').src=URL.createObjectURL(shotBlob);shotSheet.hidden=false;}}
+  catch(e){console.warn('shot',e);toast('ما قدرت إعمل الصورة');}
+  b.disabled=false;b.textContent='📸 صورة الترتيب';};
+const shotName=()=>'baloot-ranking-'+(statsClan in CLANS?statsClan:'all')+'-'+(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})()+'.png';
+$('shotShare').onclick=async()=>{if(!shotBlob)return;const f=new File([shotBlob],shotName(),{type:'image/png'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'ترتيب بلوط'});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(shotBlob);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast('📥 انحفظت الصورة');};
+$('shotClose').onclick=()=>{shotSheet.hidden=true;};
+shotSheet.addEventListener('click',e=>{if(e.target===shotSheet)shotSheet.hidden=true;});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!shotSheet.hidden)shotSheet.hidden=true;});
+// ---- 🏆 الأبطال screen ----
+function drawChamps(){SM=starMap();
+  const have=new Set(),rows=[];
+  const add=(raw)=>{const id=pid(raw);if(!id||have.has(id))return;have.add(id);const o=SM[id]||{sh:0,an:0};rows.push({id,name:pname(raw),sh:o.sh,an:o.an});};
+  Object.values(SM).forEach(o=>add(o.name));
+  try{allNames().forEach(add);}catch(e){}
+  rows.sort((a,b)=>(b.sh+b.an)-(a.sh+a.an)||b.sh-a.sh||b.an-a.an||a.name.localeCompare(b.name,'ar'));
+  const any=rows.some(r=>r.sh+r.an);
+  const big=(k,n)=>`<i class="st ${SCLS[k]}${n?'':' off'}">${SVGST}<b>${n?'×'+n:''}</b></i>`;
+  $('champList').innerHTML=(any?'':`<div class="empty">لسا ما في أبطال. ${canEdit()?'التتويج من شاشة الترتيب: «👑 تتويج البطل».':'البطل بيتتوّج آخر كل موسم.'}</div>`)+
+    rows.filter(r=>r.sh+r.an).map((r,i)=>{const n=r.sh+r.an;return `<div class="crow${n&&i===0?' top':''}${n?'':' zero'}"><span class="rk">${n?i+1:'–'}</span>${avHTML(r.name,'md')}<span class="cn"><b dir="auto">${esc(r.name)}</b><small>${n?[r.sh?`بطل شركة ${r.sh===1?'مرّة':r.sh+' مرّات'}`:'',r.an?`بطل انشخدة ${r.an===1?'مرّة':r.an+' مرّات'}`:''].filter(Boolean).join(' · '):'لسا ما في نجوم'}</small></span><span class="big">${big('sh',r.sh)}${big('an',r.an)}</span></div>`;}).join('')+
+    (any&&rows.some(r=>!(r.sh+r.an))?`<p class="snote nostar">لسا بلا نجوم: ${rows.filter(r=>!(r.sh+r.an)).map(r=>esc(r.name)).join('، ')}</p>`:'');
+  const S2=seasonsAll().slice().reverse();
+  const latest={};S2.forEach(s=>{if(!latest[s.clan])latest[s.clan]=s.id;});
+  $('seasonLog').innerHTML=S2.length?S2.map(s=>{const n=pname(s.champion.name),ck=SCLS[clanKey(s.clan)];
+    const r=(s.standings||[]).find(x=>pid(x.name)===pid(n))||(s.standings||[])[0];
+    const undo=canEdit()&&latest[s.clan]===s.id?(uncrownAsk===s.id?`<div class="rconfirm" style="grid-column:1/-1"><span>تلغي تتويج ${esc(n)}؟ النجمة بتروح، وألعاب هالموسم بترجع للموسم الحالي.</span><div><button class="ryes" data-uncrown-yes="${esc(s.id)}">إي، الغي</button><button class="rno" data-uncrown-no>لا</button></div></div>`:`<button class="undo-crown" data-uncrown="${esc(s.id)}" style="grid-column:1/-1">↩️ الغي هالتتويج</button>`):'';
+    return `<div class="scard" role="button" tabindex="0" data-open-season="${esc(s.id)}">${avHTML(n,'md')}<span class="sm"><b>👑 ${esc(n)} <i class="st ${ck}">${SVGST}</i><span class="ctag ${ck}">${esc(clanName(s.clan))}</span></b><small>الموسم ${seasonNo(s)} · ${esc(seasonRange(s))}</small></span><span class="sp">${r?`${r.pts>0?'+':''}${r.pts}<small>${r.w}–${r.l} · ${r.pct}%</small>`:''}</span>${undo}</div>`;}).join('')
+    :'<div class="empty">لسا ما خلص ولا موسم.</div>';}
+$('seasonLog').addEventListener('click',e=>{
+  const u=e.target.closest('[data-uncrown]');if(u){e.stopPropagation();uncrownAsk=u.dataset.uncrown;drawChamps();return;}
+  if(e.target.closest('[data-uncrown-no]')){e.stopPropagation();uncrownAsk=null;drawChamps();return;}
+  const y=e.target.closest('[data-uncrown-yes]');if(y){e.stopPropagation();uncrown(y.dataset.uncrownYes);return;}
+  const o=e.target.closest('[data-open-season]');if(!o)return;const s=seasonById(o.dataset.openSeason);if(!s)return;
+  statsSeason=s.id;statsClan=s.clan;statsDay='all';statsTab='players';statsPlayer=null;view='stats';render();window.scrollTo({top:0});});
+$('seasonLog').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-open-season]')){e.preventDefault();e.target.click();}});
+$('closeChamps').onclick=()=>{view='game';render();window.scrollTo({top:0});};
+// ---- hook into the app ----
+const _rs=renderStats;renderStats=function(){SM=starMap();
+  if(statsSeason!=='cur'&&statsSeason!=='all'&&!seasonById(statsSeason))statsSeason='cur';
+  _rs.apply(this,arguments);
+  try{drawSeasonBar();drawBanner();drawCrown();$('shotRow').hidden=statsTab!=='players';}catch(e){console.warn('seasons',e);}};
+const _rn=render;render=function(){SM=starMap();_rn.apply(this,arguments);try{$('champs').hidden=view!=='champs';if(view==='champs')drawChamps();}catch(e){console.warn('champs',e);}};
+const _oi=window.onlineInit;
+window.onlineInit=(api,db,auth)=>{_oi(api,db,auth);
+  try{api.onSnapshot(api.collection(db,'seasons'),snap=>{SEASONS=snap.docs.map(d=>Object.assign({id:d.id},d.data()));SM=null;
+      try{if(view==='stats')renderStats();if(view==='champs')drawChamps();}catch(e){}},
+    e=>{console.warn('seasons (rules?)',e);SEASONS=[];});}catch(e){}
+  try{api.onAuthStateChanged(auth,()=>{setTimeout(()=>{try{if(view==='champs')drawChamps();}catch(e){}},0);});}catch(e){}
+};
+window.__seasons={seasonsAll,curStart,starMap,rankPicture,get statsSeason(){return statsSeason;},set statsSeason(v){statsSeason=v;}};
 }
 </script>
 

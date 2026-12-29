@@ -117,6 +117,12 @@ service cloud.firestore {
     }
 
     // spelersfoto's: iedereen mag kijken, alleen met code uploaden/verwijderen
+    // seizoenen en kampioenen (تتويج): iedereen mag lezen, alleen met code schrijven
+    match /seasons/{id} {
+      allow read: if true;
+      allow create, update, delete: if isEditor();
+    }
+
     match /avatars/{id} {
       allow read: if true;
       allow delete: if isEditor();
