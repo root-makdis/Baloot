@@ -3168,9 +3168,17 @@ const DEF_LEN={sharika:12,anshakhde:4};   // months: شركة once a year, ان�
 const NOW=()=>window.__fakeNow||Date.now();
 function seasonLen(c){const o=(useLocal()?lsG(CFG_LOCAL,null):SCFG)||{};const v=+((o.len||{})[c]);return v>=1&&v<=24?Math.round(v):DEF_LEN[c];}
 function addMonths(t,n){const d=new Date(t),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return d.getTime();}
+// seasons run in whole months: a season closed during a month (e.g. crowned on 31 Dec) runs until that month is over
+function mStart(t){const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),1).getTime();}
+function mBound(t){if(!t)return t;if(mStart(t)===t)return t;const d=new Date(t);return new Date(d.getFullYear(),d.getMonth()+1,1).getTime();}
+function sEnd(s){return s.exact?s.end:mBound(s.end);}
+// a period that ends at the start of a month is shown with its last day
+function fmtEnd(t){return fmtD(t&&mStart(t)===t?t-1:t);}
+function startTxt(c){const f=curFrom(c),n=NOW();if(!(f>n))return '';const d=Math.ceil((f-n)/864e5);return d<=1?'بيبلّش بكرا':'بيبلّش بعد '+d+' يوم';}
+function remTxt(c){return startTxt(c)||leftTxt(daysLeft(c));}
 function seasonsAll(){return (useLocal()?lsG(SEASON_LOCAL,[]):SEASONS).filter(s=>s&&CLANS[s.clan]&&s.end&&s.champion&&s.champion.name).slice().sort((a,b)=>a.end-b.end);}
 function clanSeasons(c){return seasonsAll().filter(s=>s.clan===c);}
-function curStart(c){let t=0;seasonsAll().forEach(s=>{if(s.clan===c&&s.end>t)t=s.end;});return t;}
+function curStart(c){let t=0;seasonsAll().forEach(s=>{const e=sEnd(s);if(s.clan===c&&e>t)t=e;});return t;}
 function seasonNo(s){return clanSeasons(s.clan).findIndex(x=>x.id===s.id)+1;}
 const clanKey=c=>c==='anshakhde'?'an':'sh';const SCLS={sh:'stg',an:'stb'};
 // when a game counts: when it ended (running games: now)
@@ -3181,7 +3189,7 @@ window.seasonFilter=function(games){
   if(!seasonsAll().length||statsSeason==='all')return games;
   const s=statsSeason==='cur'?null:seasonById(statsSeason);
   if(statsSeason!=='cur'&&!s){statsSeason='cur';}
-  if(s)return games.filter(g=>g.clan===s.clan&&gt(g)>=(s.start||0)&&gt(g)<s.end);
+  if(s)return games.filter(g=>g.clan===s.clan&&gt(g)>=(s.start||0)&&gt(g)<sEnd(s));
   const cs={sharika:curStart('sharika'),anshakhde:curStart('anshakhde')},oldest=Math.min(cs.sharika,cs.anshakhde);
   return games.filter(g=>CLANS[g.clan]?gt(g)>=cs[g.clan]:gt(g)>=oldest);
 };
@@ -3206,22 +3214,22 @@ window.starHTML=function(id){const o=(SM||starMap())[id];if(!o||!(o.sh+o.an))ret
 const fmtD=t=>{try{return new Intl.DateTimeFormat('ar-u-nu-latn',{day:'numeric',month:'long',year:'numeric'}).format(new Date(t));}catch(e){return new Date(t).toLocaleDateString();}};
 const fmtDS=t=>{try{return new Intl.DateTimeFormat('ar-u-nu-latn',{day:'numeric',month:'long'}).format(new Date(t));}catch(e){return new Date(t).toLocaleDateString();}};
 // a past season's numbers are recomputed from its games (start-time boundary); the stored snapshot is only a fallback
-function seasonGames(s){return allGames().filter(g=>g.clan===s.clan&&gt(g)>=(s.start||0)&&gt(g)<s.end);}
+function seasonGames(s){return allGames().filter(g=>g.clan===s.clan&&gt(g)>=(s.start||0)&&gt(g)<sEnd(s));}
 function seasonChampRow(s,n){try{const L=playerTable(seasonGames(s).map(g=>({g}))).filter(p=>p.done>0);
     const p=L.find(x=>x.id===pid(n));if(p)return {name:p.name,w:p.wins,l:p.losses,pts:p.points,pct:Math.round(p.rate*100)};}catch(e){}
   return (s.standings||[]).find(x=>pid(x.name)===pid(n))||(s.standings||[])[0];}
 // season 1 starts with the first game of that clan; later seasons where the previous one ended
 function firstGame(c,before){let m=0;allGames().forEach(g=>{if(g.clan!==c)return;const t=gt(g);if(!t||(before&&t>=before))return;if(!m||t<m)m=t;});return m;}
-function sStart(s){return (s.start||0)>0?s.start:(firstGame(s.clan,s.end)||0);}
+function sStart(s){return (s.start||0)>0?s.start:(firstGame(s.clan,sEnd(s))||0);}
 function curFrom(c){return curStart(c)||firstGame(c);}
 function curNo(c){return clanSeasons(c).length+1;}
-function plannedEnd(c){const f=curFrom(c);return f?addMonths(f,seasonLen(c)):0;}
+function plannedEnd(c){const f=curFrom(c);return f?mBound(addMonths(f,seasonLen(c))):0;}
 function seasonDue(c){const e=plannedEnd(c);return !!e&&NOW()>=e;}
 function daysLeft(c){const e=plannedEnd(c);return e?Math.max(0,Math.ceil((e-NOW())/864e5)):null;}
 function leftTxt(n){return n==null?'':n<=0?'خلص وقت الموسم':n===1?'باقي يوم':n===2?'باقي يومين':n<=10?'باقي '+n+' أيام':'باقي '+n+' يوم';}
 function monthsTxt(n){return n===12?'سنة':n===24?'سنتين':n===1?'شهر':n===2?'شهرين':n<=10?n+' شهور':n+' شهر';}
-function seasonRange(s){const a=sStart(s);return a?`من ${fmtD(a)} لـ ${fmtD(s.end)}`:`لـ ${fmtD(s.end)}`;}
-function curRange(c){const a=curFrom(c);return a?`من ${fmtD(a)} لـ ${fmtD(plannedEnd(c))}`:'لسا ما في ألعاب';}
+function seasonRange(s){const a=sStart(s),e=s.exact?fmtD(s.end):fmtEnd(sEnd(s));return a?`من ${fmtD(a)} لـ ${e}`:`لـ ${e}`;}
+function curRange(c){const a=curFrom(c);return a?`من ${fmtD(a)} لـ ${fmtEnd(plannedEnd(c))}`:'لسا ما في ألعاب';}
 // ---- the season chips under the clan chips ----
 function drawSeasonBar(){const bar=$('seasonBar');const all=seasonsAll();
   if(!all.length){bar.hidden=true;bar.innerHTML='';return;}
@@ -3243,7 +3251,7 @@ function drawSeasonInfo(){const el=$('seasonInfo');if(!el)return;
   const clans=(statsClan in CLANS?[statsClan]:Object.keys(CLANS)).filter(c=>curFrom(c));
   if(!clans.length){el.hidden=true;el.innerHTML='';return;}
   el.innerHTML=clans.map(c=>{const due=seasonDue(c);
-    return `<div class="sirow${due?' due':''}"><i class="st ${SCLS[clanKey(c)]}">${SVGST}</i><span><b>${esc(clanName(c))} · الموسم ${curNo(c)}</b><small>${esc(curRange(c))}</small></span><em>${due?'⏰ خلص الوقت':esc(leftTxt(daysLeft(c)))}</em></div>`;}).join('');
+    return `<div class="sirow${due?' due':''}"><i class="st ${SCLS[clanKey(c)]}">${SVGST}</i><span><b>${esc(clanName(c))} · الموسم ${curNo(c)}</b><small>${esc(curRange(c))}</small></span><em>${due?'⏰ خلص الوقت':esc(remTxt(c))}</em></div>`;}).join('');
   el.hidden=false;}
 // ---- banner when looking at a finished season ----
 function drawBanner(){const el=$('champBan'),s=statsSeason==='cur'||statsSeason==='all'?null:seasonById(statsSeason);
@@ -3279,7 +3287,7 @@ function drawCrown(){const box=$('crownBox');
     h+=`<span class="ctext">${tied.length===2?'اتنين':tied.length+' لاعبين'} متعادلين بالنقاط (${signed(top)}). حسب النسبة الأول هو <b>${esc(L[0].name)}</b>. اختار البطل:</span>
       <div class="cpick">${tied.map(p=>`<button data-crown-pick="${esc(p.id)}" aria-pressed="${p.id===pick.id}">${avHTML(p.name,'md')}<b>${esc(p.name)}</b><small>${p.wins}–${p.losses} · ${pct(p)}</small></button>`).join('')}</div>`;}
   const from=curFrom(c);
-  h+=`<span class="ctext">🔒 تسكّر موسم ${esc(clanName(c))} ${curNo(c)}${from?` (من ${esc(fmtD(from))} لـ ${esc(fmtD(end))})`:''}؟${crownAsk.early&&!seasonDue(c)?' <small>قبل وقتو</small>':''}<br>👑 البطل: <b>${esc(pick.name)}</b> (${signed(pick.points)} نقطة · ${pick.wins}–${pick.losses} · ${pct(pick)} · ${R.done} ${R.done===1?'لعبة':'ألعاب'})<br>بياخد نجمة <i class="st ${SCLS[clanKey(c)]}">${SVGST}</i>، والموسم ${curNo(c)+1} بيبلّش من ${esc(fmtD(end))} لـ ${esc(fmtD(addMonths(end,seasonLen(c))))}. الألعاب القديمة بتضل تحت «المواسم السابقة».</span>`;
+  h+=`<span class="ctext">🔒 تسكّر موسم ${esc(clanName(c))} ${curNo(c)}${from?` (من ${esc(fmtD(from))} لـ ${esc(fmtEnd(end))})`:''}؟${crownAsk.early&&!seasonDue(c)?' <small>قبل وقتو</small>':''}<br>👑 البطل: <b>${esc(pick.name)}</b> (${signed(pick.points)} نقطة · ${pick.wins}–${pick.losses} · ${pct(pick)} · ${R.done} ${R.done===1?'لعبة':'ألعاب'})<br>بياخد نجمة <i class="st ${SCLS[clanKey(c)]}">${SVGST}</i>، والموسم ${curNo(c)+1} بيبلّش من ${esc(fmtD(end))} لـ ${esc(fmtEnd(mBound(addMonths(end,seasonLen(c)))))}. الألعاب القديمة بتضل تحت «المواسم السابقة».</span>`;
   h+=`<div class="cbtns"><button class="go" data-crown-yes ${crowning?'disabled':''}>${crowning?'عم يحفظ…':'إي، سكّر الموسم'}</button><button class="no" data-crown-no>لا</button></div>`;
   box.innerHTML=h;box.hidden=false;}
 $('crownBox').addEventListener('click',async e=>{
@@ -3294,7 +3302,7 @@ $('crownBox').addEventListener('click',async e=>{
 async function crownSave(clan,champ,L,nGames,endAt){
   const end=endAt||NOW(),start=curStart(clan)||firstGame(clan)||0,id=clan+'_'+end;
   const row=p=>({id:p.id,name:p.name,w:p.wins,l:p.losses,pts:p.points,pct:Math.round(p.rate*100)});
-  const rec={clan,start,end,at:end,games:nGames,champion:{id:champ.id,name:champ.name},
+  const rec={clan,start,end,exact:mStart(end)!==end,at:end,games:nGames,champion:{id:champ.id,name:champ.name},
     top:L.slice(0,3).map(row),standings:L.slice(0,40).map(row),by:(ME()||'').slice(0,30),dev:String(MEID()||'').slice(0,40)};
   if(useLocal()){const A=lsG(SEASON_LOCAL,[]);A.push(Object.assign({id},rec));lsS(SEASON_LOCAL,A);}
   else{
@@ -3331,7 +3339,17 @@ async function rankPicture(){
   try{await document.fonts.ready;}catch(e){}
   const F=getComputedStyle(document.body).fontFamily||'Cairo,sans-serif';
   const col={bg:cssv('--felt','#1a100a'),bg2:cssv('--felt-2','#22160e'),card:cssv('--card','#2d1f14'),fg:cssv('--fg','#f7efe2'),mu:cssv('--muted','#c2ad8f'),gold:cssv('--gold','#e3b45a'),ink:cssv('--gold-ink','#2a1a05'),us:cssv('--us','#7fd6b0'),th:cssv('--them','#f09a7f'),line:'rgba(255,255,255,.10)',sh:cssv('--star-sh','#ffc93c'),an:cssv('--star-an','#38c6ff')};
-  const W=1080,PAD=56,HEAD=250,ROW=104,FOOT=130,H=HEAD+L.length*ROW+FOOT;
+  const W=1080,PAD=56,HEAD=250,ROW=104,FOOT=130;
+  const SMm=starMap();
+  const starsOf=p=>{const o=SMm[p.id];return o?[['sh',o.sh],['an',o.an]].filter(a=>a[1]):[];};
+  // ---- podium (like the ranking screen): #1 in the middle, #2 on the right, #3 on the left ----
+  const top=L.slice(0,3),R1=112,R2=84,CX=[W/2,W/2+330,W/2-330];
+  const cy1=HEAD+212,cy2=cy1+92;
+  const geo=i=>{const big=i===0,R=big?R1:R2,cy=big?cy1:cy2,yName=cy+R+(big?66:58),hasS=starsOf(top[i]).length>0,
+    yStars=yName+(big?62:54),yPts=yName+(big?62:54)+(hasS?(big?64:56):0),yWL=yPts+(big?52:46);return {big,R,cy,yName,yStars,yPts,yWL,hasS,bottom:yWL+28};};
+  const PODH=Math.max(...top.map((_,i)=>geo(i).bottom))-HEAD+10;
+  const LIST0=HEAD+PODH+26,rest=Math.max(0,L.length-3);
+  const H=LIST0+rest*ROW+(rest?10:0)+FOOT;
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
   // background
   let g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,col.bg2);g.addColorStop(1,col.bg);c.fillStyle=g;c.fillRect(0,0,W,H);
@@ -3342,30 +3360,64 @@ async function rankPicture(){
   const T=shotTitle();
   c.fillStyle=col.fg;c.font=`800 38px ${F}`;c.fillText(T.cl+(T.per?' · '+T.per:''),W/2,160);
   c.fillStyle=col.mu;c.font=`700 24px ${F}`;c.fillText('الترتيب بالنقاط: ربح = \u2066+2\u2069 · خسارة = \u2066−1\u2069',W/2,206);
-  c.strokeStyle=col.gold;c.globalAlpha=.5;c.lineWidth=2;c.beginPath();c.moveTo(PAD,HEAD-12);c.lineTo(W-PAD,HEAD-12);c.stroke();c.globalAlpha=1;
-  const SMm=starMap();
-  for(let i=0;i<L.length;i++){const p=L[i],y=HEAD+i*ROW,cy=y+ROW/2;
-    if(i%2===0){c.fillStyle='rgba(255,255,255,.045)';rrect(c,PAD-16,y+6,W-2*PAD+32,ROW-12,18);c.fill();}
-    if(i<3){c.strokeStyle=[col.gold,'#cfd6dc','#d39a62'][i];c.lineWidth=2.5;rrect(c,PAD-16,y+6,W-2*PAD+32,ROW-12,18);c.stroke();}
+  const RING=[col.gold,'#cfd6dc','#d39a62'];
+  async function drawAv(p,ax,cy,R,ring){const img=avImg(p.name);let drawn=false;
+    if(img&&/^data:image\//.test(img)){const im=await loadImg(img);if(im){c.save();c.beginPath();c.arc(ax,cy,R,0,Math.PI*2);c.clip();const k=Math.max(2*R/im.width,2*R/im.height);c.drawImage(im,ax-im.width*k/2,cy-im.height*k/2,im.width*k,im.height*k);c.restore();drawn=true;}}
+    if(!drawn){c.fillStyle=`hsl(${avHue(norm(p.name))} 45% 42%)`;c.beginPath();c.arc(ax,cy,R,0,Math.PI*2);c.fill();c.fillStyle='#fff';c.textAlign='center';c.font=`900 ${Math.round(R*.9)}px ${F}`;c.fillText([...p.name][0]||'?',ax,cy+R*.06);}
+    c.strokeStyle=ring||col.line;c.lineWidth=ring?Math.max(5,R*.07):2;c.beginPath();c.arc(ax,cy,R,0,Math.PI*2);c.stroke();}
+  function crown(x,y,w){const h=w*.62;c.save();c.translate(x,y);
+    c.beginPath();c.moveTo(-w/2,0);c.lineTo(-w/2,-h*.58);c.lineTo(-w*.24,-h*.28);c.lineTo(0,-h);c.lineTo(w*.24,-h*.28);c.lineTo(w/2,-h*.58);c.lineTo(w/2,0);c.closePath();
+    const cg=c.createLinearGradient(0,-h,0,0);cg.addColorStop(0,'#fff3c4');cg.addColorStop(.55,'#ebbd4f');cg.addColorStop(1,'#a77b22');c.fillStyle=cg;c.fill();
+    c.lineWidth=3;c.strokeStyle='rgba(40,20,0,.55)';c.stroke();
+    c.fillStyle='rgba(60,30,0,.25)';c.fillRect(-w/2+2,-h*.2,w-4,h*.2-2);
+    [[-w/2,-h*.58],[0,-h],[w/2,-h*.58]].forEach(([jx,jy])=>{c.beginPath();c.arc(jx,jy,w*.075,0,Math.PI*2);c.fillStyle='#fff7dc';c.fill();c.lineWidth=2;c.strokeStyle='rgba(40,20,0,.4)';c.stroke();});
+    [-w*.27,0,w*.27].forEach((jx,i)=>{c.beginPath();c.arc(jx,-h*.1,w*.06,0,Math.PI*2);c.fillStyle=i===1?'#7b3fe4':'#d62839';c.fill();});
+    c.restore();}
+  if(top.length){
+    c.fillStyle='rgba(255,255,255,.04)';rrect(c,PAD-16,HEAD,W-2*PAD+32,PODH,28);c.fill();
+    c.strokeStyle=col.gold;c.globalAlpha=.35;c.lineWidth=2;rrect(c,PAD-16,HEAD,W-2*PAD+32,PODH,28);c.stroke();c.globalAlpha=1;
+    for(let i=0;i<top.length;i++){const p=top[i],q=geo(i),x=CX[i],maxW=q.big?360:260;
+      if(q.big){const gg=c.createRadialGradient(x,q.cy,q.R*.7,x,q.cy,q.R*1.6);gg.addColorStop(0,'rgba(227,180,90,.38)');gg.addColorStop(1,'rgba(227,180,90,0)');c.fillStyle=gg;c.beginPath();c.arc(x,q.cy,q.R*1.6,0,Math.PI*2);c.fill();}
+      await drawAv(p,x,q.cy,q.R,RING[i]);
+      if(q.big)crown(x,q.cy-q.R+14,128);
+      // rank badge on the bottom edge of the photo
+      const br=q.big?31:27,by=q.cy+q.R*.93;c.beginPath();c.arc(x,by,br,0,Math.PI*2);c.fillStyle=RING[i];c.fill();c.lineWidth=5;c.strokeStyle=col.bg2;c.stroke();
+      c.fillStyle='#1a1208';c.textAlign='center';c.direction='ltr';c.font=`900 ${q.big?34:30}px ${F}`;c.fillText(String(i+1),x,by+2);c.direction='rtl';
+      // name: shrink to fit, then shorten
+      let fs=q.big?50:42;c.font=`900 ${fs}px ${F}`;while(c.measureText(p.name).width>maxW&&fs>28){fs-=2;c.font=`900 ${fs}px ${F}`;}
+      let name=p.name;while(c.measureText(name).width>maxW&&name.length>2)name=name.slice(0,-1);if(name!==p.name)name+='…';
+      c.fillStyle=col.fg;c.textAlign='center';c.fillText(name,x,q.yName);
+      // stars
+      if(q.hasS){const S=q.big?62:52;c.font=`900 ${q.big?28:24}px ${F}`;
+        const parts=starsOf(p).map(([k,n])=>({k,n,w:S+(n>1?c.measureText('×'+n).width+6:0)}));
+        let sx=x+(parts.reduce((a,b)=>a+b.w,0)+(parts.length-1)*14)/2;
+        parts.forEach(pt=>{drawCStar(c,sx-S/2,q.yStars,S,pt.k);sx-=S;if(pt.n>1){c.fillStyle=col.fg;c.textAlign='right';c.fillText('×'+pt.n,sx-6,q.yStars+2);sx-=c.measureText('×'+pt.n).width+6;}sx-=14;});}
+      // points: «+34 نقطة» (number on the right, label on the left)
+      const pts=p.points>0?'+'+p.points:p.points<0?'−'+Math.abs(p.points):'0';
+      c.font=`900 ${q.big?56:46}px ${F}`;const nw=c.measureText(pts).width;c.font=`800 ${q.big?28:24}px ${F}`;const lw=c.measureText('نقطة').width;
+      const tw=nw+12+lw;c.direction='ltr';c.textAlign='right';c.font=`900 ${q.big?56:46}px ${F}`;c.fillStyle=p.points>0?col.us:p.points<0?col.th:col.fg;c.fillText(pts,x+tw/2,q.yPts);
+      c.textAlign='left';c.font=`800 ${q.big?28:24}px ${F}`;c.fillStyle=col.us;c.globalAlpha=.85;c.fillText('نقطة',x-tw/2,q.yPts+4);c.globalAlpha=1;c.direction='rtl';
+      // W–L · %
+      c.textAlign='center';c.font=`700 ${q.big?28:24}px ${F}`;c.fillStyle=col.mu;
+      const pc=p.done?'\u2066'+Math.round(p.rate*100)+'%\u2069':'–';c.fillText(`${p.wins} ربح · ${p.losses} خسارة · ${pc}`,x,q.yWL);
+      if(i===0&&L[1]&&p.points>L[1].points){c.font=`700 22px ${F}`;c.fillStyle=col.gold;c.fillText('متقدّم بـ '+(p.points-L[1].points)+' '+(p.points-L[1].points===1?'نقطة':'نقاط'),x,q.yWL+36);}
+    }}
+  // ---- the rest as a list, from #4 ----
+  for(let i=3;i<L.length;i++){const p=L[i],y=LIST0+(i-3)*ROW,cy=y+ROW/2;
+    if((i-3)%2===0){c.fillStyle='rgba(255,255,255,.045)';rrect(c,PAD-16,y+6,W-2*PAD+32,ROW-12,18);c.fill();}
     // rank (right edge)
     let x=W-PAD;
-    c.textAlign='center';c.fillStyle=i<3?[col.gold,'#cfd6dc','#d39a62'][i]:col.mu;c.font=`900 ${i<3?40:34}px ${F}`;c.fillText(String(i+1),x-22,cy+2);
+    c.textAlign='center';c.direction='ltr';c.fillStyle=col.mu;c.font=`900 34px ${F}`;c.fillText(String(i+1),x-22,cy+2);c.direction='rtl';
     x-=62;
-    // avatar
-    const R=34,ax=x-R;const img=avImg(p.name);let drawn=false;
-    if(img&&/^data:image\//.test(img)){const im=await loadImg(img);if(im){c.save();c.beginPath();c.arc(ax,cy,R,0,Math.PI*2);c.clip();const s=Math.max(2*R/im.width,2*R/im.height);c.drawImage(im,ax-im.width*s/2,cy-im.height*s/2,im.width*s,im.height*s);c.restore();drawn=true;}}
-    if(!drawn){c.fillStyle=`hsl(${avHue(norm(p.name))} 45% 42%)`;c.beginPath();c.arc(ax,cy,R,0,Math.PI*2);c.fill();c.fillStyle='#fff';c.textAlign='center';c.font=`900 32px ${F}`;c.fillText([...p.name][0]||'?',ax,cy+2);}
-    c.strokeStyle=col.line;c.lineWidth=2;c.beginPath();c.arc(ax,cy,R,0,Math.PI*2);c.stroke();
+    const R=34,ax=x-R;await drawAv(p,ax,cy,R,null);
     x=ax-R-18;
     // name + stars
     c.textAlign='right';c.fillStyle=col.fg;c.font=`900 38px ${F}`;
     let name=p.name;while(c.measureText(name).width>380&&name.length>2)name=name.slice(0,-1);if(name!==p.name)name+='…';
     c.fillText(name,x,cy-14);
     const nw=c.measureText(name).width;let sx=x-nw-16;
-    const o=SMm[p.id];
-    if(o){[['sh',o.sh],['an',o.an]].forEach(([k,n])=>{if(!n)return;
-      drawCStar(c,sx-32,cy-12,64,k);sx-=70;
-      if(n>1){c.fillStyle=col.fg;c.font=`900 26px ${F}`;c.textAlign='right';c.fillText('×'+n,sx+2,cy-14);sx-=c.measureText('×'+n).width+12;}});}
+    starsOf(p).forEach(([k,n])=>{drawCStar(c,sx-32,cy-12,64,k);sx-=70;
+      if(n>1){c.fillStyle=col.fg;c.font=`900 26px ${F}`;c.textAlign='right';c.fillText('×'+n,sx+2,cy-14);sx-=c.measureText('×'+n).width+12;}});
     // W–L · %
     c.textAlign='right';c.font=`700 26px ${F}`;c.fillStyle=col.mu;
     const pc=p.done?'\u2066'+Math.round(p.rate*100)+'%\u2069':'–';
@@ -3413,7 +3465,7 @@ function drawChamps(){SM=starMap();
   const S2=seasonsAll().slice().reverse();
   const latest={};S2.forEach(s=>{if(!latest[s.clan])latest[s.clan]=s.id;});
   const curCards=Object.keys(CLANS).filter(c=>curFrom(c)).map(c=>{const due=seasonDue(c);
-    return `<div class="scard curcard${due?' due':''}" role="button" tabindex="0" data-open-cur="${c}"><i class="st ${SCLS[clanKey(c)]} big1">${SVGST}</i><span class="sm"><b>⏳ ${esc(clanName(c))} · الموسم ${curNo(c)}</b><small>الموسم الحالي · ${esc(curRange(c))}</small></span><span class="sp">${due?'⏰':''}<small>${esc(leftTxt(daysLeft(c)))}</small></span></div>`;}).join('');
+    return `<div class="scard curcard${due?' due':''}" role="button" tabindex="0" data-open-cur="${c}"><i class="st ${SCLS[clanKey(c)]} big1">${SVGST}</i><span class="sm"><b>⏳ ${esc(clanName(c))} · الموسم ${curNo(c)}</b><small>الموسم الحالي · ${esc(curRange(c))}</small></span><span class="sp">${due?'⏰':''}<small>${esc(remTxt(c))}</small></span></div>`;}).join('');
   $('seasonLog').innerHTML=curCards+(S2.length?S2.map(s=>{const n=pname(s.champion.name),ck=SCLS[clanKey(s.clan)];
     const r=seasonChampRow(s,n);
     const undo=canEdit()&&latest[s.clan]===s.id?(uncrownAsk===s.id?`<div class="rconfirm" style="grid-column:1/-1"><span>تلغي تتويج ${esc(n)}؟ النجمة بتروح، وألعاب هالموسم بترجع للموسم الحالي.</span><div><button class="ryes" data-uncrown-yes="${esc(s.id)}">إي، الغي</button><button class="rno" data-uncrown-no>لا</button></div></div>`:`<button class="undo-crown" data-uncrown="${esc(s.id)}" style="grid-column:1/-1">↩️ الغي هالتتويج</button>`):'';
@@ -3433,8 +3485,8 @@ const LENS=[1,2,3,4,6,12];
 function drawSeasonCfg(){const el=$('seasonCfg');if(!el)return;const ed=canEdit();
   el.innerHTML=Object.keys(CLANS).map(c=>{const n=seasonLen(c),opts=LENS.includes(n)?LENS:LENS.concat([n]).sort((a,b)=>a-b);
     const sel=ed?`<label class="lenpick"><span>طول الموسم</span><select data-len="${c}" ${lenBusy?'disabled':''}>${opts.map(m=>`<option value="${m}" ${m===n?'selected':''}>${monthsTxt(m)}</option>`).join('')}</select></label>`:`<span class="lentxt">طول الموسم: ${monthsTxt(n)}</span>`;
-    const early=ed&&curFrom(c)?(earlyAsk===c?`<div class="rconfirm"><span>تسكّر موسم ${esc(clanName(c))} هلق، قبل وقتو؟</span><div><button class="ryes" data-early-yes="${c}">إي، كمّل</button><button class="rno" data-early-no>لا</button></div></div>`:`<button class="earlylink" data-early="${c}">${seasonDue(c)?'🔒 سكّر الموسم':'سكّر الموسم هلق'}</button>`):'';
-    return `<div class="cfgrow"><div class="cfghead"><i class="st ${SCLS[clanKey(c)]}">${SVGST}</i><b>${esc(clanName(c))} · الموسم ${curNo(c)}</b></div><small>${esc(curRange(c))}${curFrom(c)?' · '+esc(leftTxt(daysLeft(c))):''}</small>${sel}${early}</div>`;}).join('')+
+    const early=ed&&curFrom(c)&&curFrom(c)<=NOW()?(earlyAsk===c?`<div class="rconfirm"><span>تسكّر موسم ${esc(clanName(c))} هلق، قبل وقتو؟</span><div><button class="ryes" data-early-yes="${c}">إي، كمّل</button><button class="rno" data-early-no>لا</button></div></div>`:`<button class="earlylink" data-early="${c}">${seasonDue(c)?'🔒 سكّر الموسم':'سكّر الموسم هلق'}</button>`):'';
+    return `<div class="cfgrow"><div class="cfghead"><i class="st ${SCLS[clanKey(c)]}">${SVGST}</i><b>${esc(clanName(c))} · الموسم ${curNo(c)}</b></div><small>${esc(curRange(c))}${curFrom(c)?' · '+esc(remTxt(c)):''}</small>${sel}${early}</div>`;}).join('')+
     (ed?'':'<p class="snote">طول المواسم بيتغيّر بس مع الكود.</p>');}
 async function setLen(c,m){if(!canEdit())return;const cur={sharika:seasonLen('sharika'),anshakhde:seasonLen('anshakhde')};cur[c]=m;
   if(useLocal()){lsS(CFG_LOCAL,{len:cur});}
@@ -3461,7 +3513,7 @@ window.onlineInit=(api,db,auth)=>{_oi(api,db,auth);
     e=>{console.warn('seasons (rules?)',e);SEASONS=[];});}catch(e){}
   try{api.onAuthStateChanged(auth,()=>{setTimeout(()=>{try{if(view==='champs')drawChamps();if(view==='settings')drawSeasonCfg();if(view==='stats')renderStats();}catch(e){}},0);});}catch(e){}
 };
-window.__seasons={seasonsAll,curStart,curFrom,plannedEnd,seasonDue,daysLeft,seasonLen,firstGame,addMonths,fmtD,
+window.__seasons={seasonsAll,curStart,curFrom,plannedEnd,seasonDue,daysLeft,seasonLen,firstGame,addMonths,fmtD,sEnd,mBound,fmtEnd,
   early(c){crownAsk={clan:c,pick:null,early:true};statsClan=c;statsSeason='cur';statsTab='players';view='stats';render();},starMap,rankPicture,get statsSeason(){return statsSeason;},set statsSeason(v){statsSeason=v;}};
 }
 </script>
